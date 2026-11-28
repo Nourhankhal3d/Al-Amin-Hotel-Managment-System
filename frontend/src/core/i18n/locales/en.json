@@ -982,10 +982,10 @@
     "logoutWarnDesc": "If you log out now, the shift stays open with no handover and no report. Do you want to log out?",
     "logoutWarnConfirm": "Log out",
     "logoutWarnStay": "Stay",
-        "exportHint": "The report is generated after the handover, and you can download it from the page that appears.",
-    "confirmAck": "I understand the report has not been downloaded yet, it is generated after the handover, and I am responsible for downloading it myself.",
+        "exportHint": "The report will be created and downloaded automatically after the handover.",
+    "confirmAck": "I understand this is a final handover and I won't be able to edit the records afterwards.",
     "reportTitle": "Shift report",
-    "reportDesc": "The report was generated at handover. Download it now, you will not be able to open this shift again.",
+    "reportDesc": "Download the report now, you will not be able to open this shift again.",
     "reportPending": "Report not downloaded yet",
     "reportDone": "Report downloaded ✓",
     "reportDownload": "Download report",
@@ -1066,10 +1066,14 @@
     },
     "confirm": {
       "title": "End the shift?",
-      "description": "Are you sure you want to send today's handover report? You won't be able to edit the records after sending.",
+      "description": "Are you sure you want to hand over the shift? The report will download automatically.",
       "confirm": "Confirm and send",
       "cancel": "Cancel"
-    }
+    },
+    "success": "Shift handed over successfully",
+    "reportFailed": "The shift was handed over but the report could not be created. Please contact the manager.",
+    "downloadFailed": "Could not download the report. Click \"Download report\" to try again.",
+    "reportDescDone": "The report was downloaded automatically and is in your Downloads folder. You can download it again before leaving this page."
   },
   "reportPage": {
     "eyebrow": "Official report · AL AMIN HOTEL",
