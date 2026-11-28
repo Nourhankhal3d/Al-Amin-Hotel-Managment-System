@@ -128,6 +128,7 @@ app.use('/api/v1/shift-reports', managerAuth, require('./modules/manager/shiftRe
 app.use('/api/v1/room-types', managerAuth, require('./modules/manager/roomTypes/roomTypes.routes'));
 app.use('/api/v1/staff', managerAuth, require('./modules/manager/staff/staff.routes'));
 app.use('/api/v1/notifications', managerAuth, require('./modules/manager/notifications/notifications.routes'));
+app.use('/api/v1/search', managerAuth, require('./modules/manager/search/search.routes'));
 if (env.nodeEnv === 'test') {
   app.post(
     '/api/v1/test-shift-write',

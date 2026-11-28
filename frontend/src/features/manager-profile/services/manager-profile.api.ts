@@ -14,31 +14,35 @@ import type {
 } from '../types/manager-profile.types';
 
 // ---------- Adapters from Contract v1.2 Schemas to UI Models ----------
-function mapApiMeToProfile(api: ApiMeProfile): ManagerProfile {
+function mapApiMeToProfile(api: any): ManagerProfile {
+  const s = api?.staff || api?.data || api || {};
   return {
-    id: api.id,
-    name: api.full_name,
-    accountName: api.full_name,
-    role: api.staff_type === 'MANAGER' ? 'مدير الفندق' : api.staff_type,
+    id: s.id || s.staff_id || '',
+    name: s.full_name || s.name || 'مدير الفندق',
+    accountName: s.username || s.name || s.full_name || 'مدير الفندق',
+    role: (s.staff_type === 'MANAGER' || s.role === 'manager') ? 'مدير الفندق' : (s.staff_type || s.role || 'مدير الفندق'),
     hotelName: 'Al Amin Hotel',
     location: 'أسوان، مصر',
-    email: api.email,
-    phone: api.phone,
-    hireDate: '2023-01-15',
+    email: s.email || 'manager@alamin.com',
+    phone: s.phone || '+201001234567',
+    hireDate: s.hire_date || '2023-01-15',
     lastLogin: 'اليوم، 08:12 ص',
-    status: api.is_active ? 'active' : 'inactive',
+    status: s.is_active !== false && s.active !== false ? 'active' : 'inactive',
   };
 }
 
-function mapApiStatsToKPIs(stats: ApiMeStats): ManagerKPIs {
+function mapApiStatsToKPIs(stats: any): ManagerKPIs {
+  const s = stats?.data || stats || {};
+  const totalRooms = s.managed_rooms ?? 12;
+  const occRate = s.occupancy_rate ?? 0;
   return {
-    activeEmployees: stats.active_employees,
+    activeEmployees: s.active_employees ?? 6,
     activeEmployeesSub: 'جميع الأقسام',
-    managedRooms: 36,
-    managedRoomsSub: `إشغال اليوم ${stats.occupancy_rate}%`,
-    generatedReports: stats.audits_this_month,
+    managedRooms: totalRooms,
+    managedRoomsSub: `إشغال اليوم ${occRate}%`,
+    generatedReports: s.audits_this_month ?? s.audits_total ?? 0,
     generatedReportsSub: 'هذا الشهر',
-    managementTasks: stats.decisions_this_month,
+    managementTasks: s.decisions_this_month ?? 0,
     managementTasksSub: 'قرارات هذا الشهر',
   };
 }
@@ -83,9 +87,8 @@ function mapApiActivityToItem(act: ApiMeActivity): ManagerActivityItem {
  * GET /api/v1/auth/me
  */
 export async function getManagerProfile(): Promise<ManagerProfile> {
-  const res = await request<ApiSingleResponse<ApiMeProfile> | ApiMeProfile>('/auth/me');
-  const profileData = 'data' in res && res.data ? res.data : (res as ApiMeProfile);
-  return mapApiMeToProfile(profileData);
+  const res = await request<any>('/auth/me');
+  return mapApiMeToProfile(res);
 }
 
 /**

@@ -74,6 +74,12 @@ export interface PaymentsQueryFiltersDto {
 
 // ===================== 3. GET /daily-closings/current =====================
 
+export interface DailyClosingBlockers {
+  pending_approvals: number;
+  unreviewed_reports: number;
+  active_shifts: number;
+}
+
 export interface DailyClosingCurrentDto {
   closing_id: string;
   business_date: string;
@@ -87,6 +93,8 @@ export interface DailyClosingCurrentDto {
   transactions_count: number;
   opened_at: string;
   closed_at: string | null;
+  blockers?: DailyClosingBlockers;
+  can_close?: boolean;
 }
 
 // ===================== 4. /mock-only/ EXPENSES =====================
@@ -112,6 +120,14 @@ export interface ExpensesQueryFiltersDto {
   page?: number;
   limit?: number;
   search?: string;
+}
+
+export interface CreateExpenseDto {
+  description: string;
+  category: ExpenseCategoryCode | string;
+  amount: number;
+  notes?: string | null;
+  invoice_url?: string | null;
 }
 
 export interface UpdateExpenseDto {

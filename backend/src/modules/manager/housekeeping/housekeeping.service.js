@@ -153,7 +153,56 @@ async function assignHousekeepingTask(taskId, { cleaner_name, assigned_to_staff_
   return { data: toHousekeepingTaskDto(task.toObject(), room?.room_number) };
 }
 
+async function createHousekeepingTask({ room_id, cleaner_name, assigned_to_staff_id, priority, notes }, actorStaff, ip) {
+  if (!room_id) throw E.validation('room_id is required', { field: 'room_id' });
+  let room = null;
+  if (mongoose.isValidObjectId(room_id)) {
+    room = await Room.findById(room_id);
+  }
+  if (!room) {
+    room = await Room.findOne({ room_number: String(room_id) });
+  }
+  if (!room) throw E.notFound('Room not found');
+
+  let cleanerName = cleaner_name ? sanitizeText(cleaner_name) : null;
+  let staffId = null;
+  if (assigned_to_staff_id) {
+    if (!mongoose.isValidObjectId(assigned_to_staff_id)) {
+      throw E.validation('Invalid assigned_to_staff_id', { field: 'assigned_to_staff_id' });
+    }
+    const staffMember = await Staff.findById(assigned_to_staff_id).lean();
+    if (staffMember) {
+      staffId = staffMember._id;
+      if (!cleanerName) cleanerName = staffMember.name;
+    }
+  }
+
+  const dbPriority = priority ? (PRIORITY_MAP_REV[priority.toUpperCase()] || 'medium') : 'medium';
+  const task = await CleaningTask.create({
+    room_id: room._id,
+    assigned_by_staff_id: actorStaff?._id || null,
+    assigned_to_staff_id: staffId,
+    cleaner_name: cleanerName,
+    priority: dbPriority,
+    status: 'pending',
+    notes: notes ? sanitizeText(notes) : '',
+    assigned_at: new Date(),
+  });
+
+  await audit({
+    action: 'CLEANING_CREATED',
+    actorStaffId: actorStaff?._id,
+    entity: 'CleaningTask',
+    entityId: task._id,
+    details: { room_id: String(room._id), cleaner_name: cleanerName, priority: dbPriority },
+    ip,
+  });
+
+  return { data: toHousekeepingTaskDto(task.toObject(), room.room_number) };
+}
+
 module.exports = {
   listHousekeepingTasks,
   assignHousekeepingTask,
+  createHousekeepingTask,
 };

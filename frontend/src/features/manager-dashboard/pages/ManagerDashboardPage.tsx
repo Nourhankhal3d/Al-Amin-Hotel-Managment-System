@@ -172,11 +172,13 @@ export function ManagerDashboardPage() {
     staffActivity,
   } = data;
 
-  // Formatted revenue display matching Slice 1 ("24,8 ألف" in Arabic / "24.8k" in English)
+  // Formatted revenue display based on real DB value
   const revenueDisplay =
-    language === 'ar'
-      ? '٢٤٫٨ ألف'
-      : `${formatNumber(revenue.today / 1000, language, 1)}k`;
+    revenue.today >= 1000
+      ? language === 'ar'
+        ? `${formatNumber(revenue.today / 1000, language, 1)} ألف ج.م`
+        : `${formatNumber(revenue.today / 1000, language, 1)}k EGP`
+      : `${formatNumber(revenue.today, language)} ${language === 'ar' ? 'ج.م' : 'EGP'}`;
 
   return (
     <div className="manager-dashboard-page">

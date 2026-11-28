@@ -1,0 +1,130 @@
+.daily-closing-drawer {
+  max-width: 520px;
+}
+
+.daily-closing-drawer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.daily-closing-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 0;
+}
+
+.daily-closing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background-color: var(--color-surface-hover, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.1));
+}
+
+.daily-closing-banner--open {
+  border-color: rgba(34, 197, 94, 0.3);
+  background-color: rgba(34, 197, 94, 0.06);
+}
+
+.daily-closing-banner--closed {
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+.daily-closing-banner__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.daily-closing-banner__label {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary, #94a3b8);
+}
+
+.daily-closing-banner__date {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-text, #f8fafc);
+}
+
+.daily-closing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.daily-closing-blockers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.08));
+}
+
+.daily-closing-blockers__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text, #f8fafc);
+  margin: 0;
+}
+
+.daily-closing-blockers__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.daily-closing-blockers__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+}
+
+.daily-closing-blockers__item.is-valid {
+  color: #4ade80;
+}
+
+.daily-closing-blockers__item.is-blocking {
+  color: #f87171;
+}
+
+.daily-closing-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.daily-closing-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary, #94a3b8);
+}
+
+.daily-closing-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--color-surface-hover, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.12));
+  color: var(--color-text, #f8fafc);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  resize: vertical;
+}
+
+.daily-closing-textarea:focus {
+  outline: none;
+  border-color: var(--color-accent-gold, #c5a880);
+}

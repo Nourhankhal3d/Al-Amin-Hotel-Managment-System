@@ -13,6 +13,7 @@ import type {
   ExpensesQueryFiltersDto,
   UpdatePaymentStatusDto,
   UpdateExpenseDto,
+  CreateExpenseDto,
 } from '../types/manager-finance.dto';
 import type { TransactionStatusCode } from '../constants/finance.constants';
 
@@ -132,6 +133,57 @@ export async function updateExpense(
     {
       method: 'PATCH',
       body: payload,
+    },
+  );
+  return res.data;
+}
+
+/**
+ * POST /manager/expenses
+ * Creates a new operational expense entry.
+ */
+export async function createExpense(
+  payload: CreateExpenseDto,
+): Promise<FinanceExpenseDto> {
+  const res = await request<SingleEnvelopeDto<FinanceExpenseDto>>(
+    '/manager/expenses',
+    {
+      method: 'POST',
+      body: payload,
+    },
+  );
+  return res.data;
+}
+
+/**
+ * POST /manager/daily-closings/close
+ * Closes the currently open business day.
+ */
+export async function closeDailyDay(
+  notes?: string,
+): Promise<DailyClosingCurrentDto> {
+  const res = await request<SingleEnvelopeDto<DailyClosingCurrentDto>>(
+    '/manager/daily-closings/close',
+    {
+      method: 'POST',
+      body: { notes },
+    },
+  );
+  return res.data;
+}
+
+/**
+ * POST /manager/daily-closings/open
+ * Opens a new business day.
+ */
+export async function openDailyDay(
+  notes?: string,
+): Promise<DailyClosingCurrentDto> {
+  const res = await request<SingleEnvelopeDto<DailyClosingCurrentDto>>(
+    '/manager/daily-closings/open',
+    {
+      method: 'POST',
+      body: { notes },
     },
   );
   return res.data;

@@ -12,6 +12,7 @@ const {
   AuditLog,
   Staff,
   Session,
+  Room,
 } = require('../../db/models');
 const { E } = require('../../utils/errors');
 const authService = require('./auth.service');
@@ -272,18 +273,26 @@ async function getStats(req, res, next) {
     const ZONE = 'Africa/Cairo';
     const startOfMonth = DateTime.now().setZone(ZONE).startOf('month').toUTC().toJSDate();
 
-    const [approvalsCount, leavesCount, resetsCount] = await Promise.all([
+    const [approvalsCount, leavesCount, resetsCount, activeStaffCount, totalRoomsCount, occupiedRoomsCount] = await Promise.all([
       ApprovalRequest.countDocuments({ decided_by_staff_id: staffId, decided_at: { $gte: startOfMonth } }),
       LeaveRequest.countDocuments({ decided_by_staff_id: staffId, decided_at: { $gte: startOfMonth } }),
       PasswordResetRequest.countDocuments({ decided_by_staff_id: staffId, decided_at: { $gte: startOfMonth } }),
+      Staff.countDocuments({ active: true }),
+      Room.countDocuments({}),
+      Room.countDocuments({ status: 'occupied' }),
     ]);
 
     const decisions_this_month = approvalsCount + leavesCount + resetsCount;
     const reports_pending_review = await ShiftReport.countDocuments({ review_status: 'PENDING_REVIEW' });
+    const occupancy_rate = totalRoomsCount > 0 ? Math.round((occupiedRoomsCount / totalRoomsCount) * 100) : 0;
 
     return res.status(200).json({
       data: {
+        active_employees: activeStaffCount,
+        managed_rooms: totalRoomsCount,
+        occupancy_rate,
         audits_total,
+        audits_this_month: audits_total,
         decisions_this_month,
         reports_pending_review,
       },

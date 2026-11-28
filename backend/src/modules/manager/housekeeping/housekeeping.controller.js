@@ -30,7 +30,19 @@ async function assign(req, res, next) {
   }
 }
 
+async function create(req, res, next) {
+  try {
+    const actorStaff = req.auth?.staff || req.staff;
+    const ip = req.ip;
+    const result = await housekeepingService.createHousekeepingTask(req.body, actorStaff, ip);
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   list,
   assign,
+  create,
 };

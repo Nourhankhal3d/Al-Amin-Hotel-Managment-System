@@ -40,3 +40,22 @@ export async function getRoomActivities(
     `/manager/rooms/${encodeURIComponent(id)}/activities`
   );
 }
+
+/**
+ * PATCH /manager/rooms/{id}
+ * Updates room physical status, price override, or room type.
+ */
+export async function updateRoom(
+  id: string,
+  payload: {
+    price_per_night?: number;
+    physical_status?: string;
+    floor?: number;
+    room_type_id?: string;
+  }
+): Promise<unknown> {
+  return request(`/manager/rooms/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}

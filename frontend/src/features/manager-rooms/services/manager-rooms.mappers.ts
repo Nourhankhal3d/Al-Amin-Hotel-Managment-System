@@ -146,6 +146,7 @@ export function computeRoomsStats(rooms: ManagerRoom[]): ManagerRoomsStats {
     reserved: 0,
     cleaning: 0,
     maintenance: 0,
+    out_of_service: 0,
   };
 
   const floorCounts: Record<number, { total: number; occupied: number }> = {

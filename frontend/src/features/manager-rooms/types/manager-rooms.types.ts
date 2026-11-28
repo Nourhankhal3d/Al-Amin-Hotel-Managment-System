@@ -3,7 +3,7 @@
 
 export type RoomType = 'standard' | 'vip';
 
-export type RoomStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'maintenance';
+export type RoomStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'maintenance' | 'out_of_service';
 
 export interface RoomLogItem {
   id: string;
@@ -37,6 +37,7 @@ export interface ManagerRoomsStats {
     reserved: number;
     cleaning: number;
     maintenance: number;
+    out_of_service?: number;
   };
   // TODO confirm with backend - stats calculation endpoints and caching strategy
 }

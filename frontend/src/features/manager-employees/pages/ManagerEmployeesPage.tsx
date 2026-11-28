@@ -207,7 +207,9 @@ export function ManagerEmployeesPage() {
       closeDrawers();
       toast.notify(t('toastCreated').replace('{name}', created.full_name), 'success');
       if (shiftError) toast.notify(t('toastShiftNotSet').replace('{reason}', apiErrorText(shiftError, t, language)), 'warning');
-      setPasswordNotice({ name: created.full_name, password: created.temporary_password, reason: 'created' });
+      if (created.temporary_password) {
+        setPasswordNotice({ name: created.full_name, password: created.temporary_password, reason: 'created' });
+      }
       return null;
     } catch (error) {
       const field = conflictField(error);

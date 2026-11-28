@@ -14,32 +14,15 @@ export function useManagerDashboardSummary() {
   const shiftsQuery = useDashboardShifts();
   const staffQuery = useDashboardStaff(true);
 
-  const isLoading =
-    overviewQuery.isLoading ||
-    revenueQuery.isLoading ||
-    issuesQuery.isLoading ||
-    activitiesQuery.isLoading ||
-    shiftsQuery.isLoading ||
-    staffQuery.isLoading;
+  const isLoading = overviewQuery.isLoading && revenueQuery.isLoading;
 
-  const isError =
-    overviewQuery.isError ||
-    revenueQuery.isError ||
-    issuesQuery.isError ||
-    activitiesQuery.isError ||
-    shiftsQuery.isError ||
-    staffQuery.isError;
+  const isCriticalError = overviewQuery.isError && revenueQuery.isError;
+  const isError = isCriticalError;
 
-  const error =
-    overviewQuery.error ||
-    revenueQuery.error ||
-    issuesQuery.error ||
-    activitiesQuery.error ||
-    shiftsQuery.error ||
-    staffQuery.error;
+  const error = overviewQuery.error || revenueQuery.error;
 
   const refetch = async () => {
-    await Promise.all([
+    await Promise.allSettled([
       overviewQuery.refetch(),
       revenueQuery.refetch(),
       issuesQuery.refetch(),
@@ -51,22 +34,18 @@ export function useManagerDashboardSummary() {
 
   let data: DashboardSummary | undefined = undefined;
 
-  if (
-    overviewQuery.data &&
-    revenueQuery.data &&
-    issuesQuery.data &&
-    activitiesQuery.data &&
-    shiftsQuery.data &&
-    staffQuery.data
-  ) {
+  if (overviewQuery.data && revenueQuery.data) {
     data = {
       kpis: overviewQuery.data.kpis,
       roomsOverview: overviewQuery.data.roomsOverview,
       revenue: revenueQuery.data,
-      criticalIssues: issuesQuery.data,
-      shifts: shiftsQuery.data,
-      activities: activitiesQuery.data,
-      staffActivity: staffQuery.data,
+      criticalIssues: issuesQuery.data ?? [],
+      shifts: shiftsQuery.data ?? [],
+      activities: activitiesQuery.data ?? [],
+      staffActivity: staffQuery.data ?? {
+        activeStaffCount: 0,
+        staffList: [],
+      },
     };
   }
 

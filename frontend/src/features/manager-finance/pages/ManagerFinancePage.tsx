@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Lock, Plus } from 'lucide-react';
 import { PageHero } from '../../../components/common/PageHero';
 import { Button } from '../../../components/ui/Button';
 import { SegmentedControl, type SegmentedControlOption } from '../../../components/ui/SegmentedControl';
@@ -23,6 +23,8 @@ import {
   FinanceExpensesFilterCard,
   FinanceExpensesTable,
   ExpenseDetailsDrawer,
+  CreateExpenseDrawer,
+  DailyClosingDrawer,
 } from '../components';
 import './ManagerFinancePage.css';
 
@@ -97,6 +99,9 @@ export function ManagerFinancePage() {
     }
     return null;
   });
+
+  const [isCreateExpenseOpen, setIsCreateExpenseOpen] = useState(false);
+  const [isDailyClosingOpen, setIsDailyClosingOpen] = useState(false);
 
   // Helper to sync state changes to the URL
   const syncUrlParams = useCallback(
@@ -386,20 +391,20 @@ export function ManagerFinancePage() {
     refetchPayments();
   };
 
-  // Computed financial totals
-  const totalRevenue = dailyClosing?.total_revenue ?? 24850;
+  // Computed financial totals (strictly from real database values)
+  const totalRevenue = dailyClosing?.total_revenue ?? 0;
   const currentExpenses = allExpensesData?.expenses ?? [];
   const expensesTotal =
     currentExpenses.length > 0
       ? currentExpenses.reduce((s, e) => s + e.amount, 0)
-      : 3850;
+      : 0;
   const netProfit = totalRevenue - expensesTotal;
-  const refundedTotal = dailyClosing?.refunds_total ?? 7200;
+  const refundedTotal = dailyClosing?.refunds_total ?? 0;
 
   const methodTotals = {
-    instapay: dailyClosing?.instapay_total ?? 11800,
-    cash: dailyClosing?.cash_total ?? 5850,
-    vodafone: dailyClosing?.vodafone_cash_total ?? 7200,
+    instapay: dailyClosing?.instapay_total ?? 0,
+    cash: dailyClosing?.cash_total ?? 0,
+    vodafone: dailyClosing?.vodafone_cash_total ?? 0,
   };
 
   const cleaningTotal = currentExpenses
@@ -411,8 +416,8 @@ export function ManagerFinancePage() {
     .reduce((sum, e) => sum + e.amount, 0);
 
   const expenseCategoryTotals = {
-    cleaning: cleaningTotal || 1250,
-    maintenance: maintenanceTotal || 950,
+    cleaning: cleaningTotal,
+    maintenance: maintenanceTotal,
   };
 
   const tabOptions: SegmentedControlOption[] = [
@@ -434,14 +439,32 @@ export function ManagerFinancePage() {
         title={t('manager.finance.hero.title')}
         description={t('manager.finance.hero.subtitle')}
       >
-        <Button
-          variant="gold"
-          onClick={handleNavigateToReports}
-          className="manager-finance-hero-btn"
-        >
-          <FileText size={18} aria-hidden="true" style={{ marginInlineEnd: 8 }} />
-          <span>{t('manager.finance.hero.viewReports')}</span>
-        </Button>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <Button
+            variant="secondary"
+            onClick={() => setIsDailyClosingOpen(true)}
+            className="manager-finance-hero-btn"
+          >
+            <Lock size={18} aria-hidden="true" style={{ marginInlineEnd: 8 }} />
+            <span>{language === 'ar' ? 'إغلاق اليوم المالي' : 'Daily Closing'}</span>
+          </Button>
+          <Button
+            variant="gold"
+            onClick={() => setIsCreateExpenseOpen(true)}
+            className="manager-finance-hero-btn"
+          >
+            <Plus size={18} aria-hidden="true" style={{ marginInlineEnd: 8 }} />
+            <span>{language === 'ar' ? 'إضافة مصروف' : 'Add Expense'}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleNavigateToReports}
+            className="manager-finance-hero-btn"
+          >
+            <FileText size={18} aria-hidden="true" style={{ marginInlineEnd: 8 }} />
+            <span>{t('manager.finance.hero.viewReports')}</span>
+          </Button>
+        </div>
       </PageHero>
 
       {/* 2. Loading / Error / Data Content */}
@@ -619,6 +642,30 @@ export function ManagerFinancePage() {
               refetchAllExpenses();
               refetchPaginatedExpenses();
               refetchClosing();
+              refetchHourly();
+            }}
+          />
+
+          {/* Create Expense Drawer */}
+          <CreateExpenseDrawer
+            open={isCreateExpenseOpen}
+            onClose={() => setIsCreateExpenseOpen(false)}
+            onExpenseCreated={() => {
+              refetchAllExpenses();
+              refetchPaginatedExpenses();
+              refetchClosing();
+              refetchHourly();
+            }}
+          />
+
+          {/* Daily Closing Drawer */}
+          <DailyClosingDrawer
+            dailyClosing={dailyClosing}
+            open={isDailyClosingOpen}
+            onClose={() => setIsDailyClosingOpen(false)}
+            onClosedSuccessfully={() => {
+              refetchClosing();
+              refetchPayments();
               refetchHourly();
             }}
           />

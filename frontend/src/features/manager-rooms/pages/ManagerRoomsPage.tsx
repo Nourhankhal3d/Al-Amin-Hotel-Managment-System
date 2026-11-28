@@ -245,6 +245,10 @@ export function ManagerRoomsPage() {
         room={selectedRoom}
         open={Boolean(activeRoomId && selectedRoom)}
         onClose={handleCloseDrawer}
+        onUpdated={() => {
+          refetchRooms();
+          refetchStats();
+        }}
       />
     </div>
   );

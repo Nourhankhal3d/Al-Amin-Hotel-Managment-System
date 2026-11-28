@@ -5,6 +5,7 @@ const router = require('express').Router();
 const housekeepingController = require('./housekeeping.controller');
 
 router.get('/', housekeepingController.list);
+router.post('/', housekeepingController.create);
 router.patch('/:id/assign', housekeepingController.assign);
 
 module.exports = router;

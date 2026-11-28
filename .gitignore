@@ -4,3 +4,9 @@ node_modules/
 *.log
 _backup/
 backend/f6-output.txt
+
+test.*
+test_pdf.js
+generate_pdf*.js
+aswani_user_stories*.html
+Mariam US.pdf

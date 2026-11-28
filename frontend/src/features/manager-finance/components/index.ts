@@ -6,3 +6,5 @@ export * from './PaymentDetailsDrawer';
 export * from './FinanceExpensesFilterCard';
 export * from './FinanceExpensesTable';
 export * from './ExpenseDetailsDrawer';
+export * from './CreateExpenseDrawer';
+export * from './DailyClosingDrawer';
