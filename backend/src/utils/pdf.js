@@ -230,15 +230,21 @@ function generateShiftReportPdf(data) {
       ]);
       r.space(6);
 
-      // 2. Collections, expenses and net
-      r.section('التحصيل المالي', 'المبالغ المحصّلة خلال الوردية حسب طريقة الدفع، والمصروفات، وصافي الوردية');
+      // 2. Revenue, collections, expenses and net
+      const revenue = details.revenue || {};
+      const collectionsTotal = Number(details.collections_total || 0);
+      r.section(
+        'الإيرادات والتحصيل',
+        'الإيرادات = دفعات الحجوزات المسجّل دخولها في هذه الوردية، التحصيل = دفعات على حجوزات دخلت في ورديات سابقة، صافي الوردية = الإيرادات + التحصيل - المصروفات',
+      );
       r.statBoxes([
-        { label: 'نقدي', value: money(payments.cash) },
-        { label: 'إنستاباي', value: money(payments.instapay) },
-        { label: 'فودافون كاش', value: money(payments.vodafone_cash) },
+        { label: 'نقدي', value: money(revenue.cash ?? payments.cash) },
+        { label: 'إنستاباي', value: money(revenue.instapay ?? payments.instapay) },
+        { label: 'فودافون كاش', value: money(revenue.vodafone_cash ?? payments.vodafone_cash) },
+        { label: 'إجمالي الإيرادات', value: money(revenue.total ?? payments.total), color: COLORS.greenDark, background: COLORS.greenSoft },
       ]);
       r.statBoxes([
-        { label: 'إجمالي التحصيل', value: money(payments.total), color: COLORS.greenDark, background: COLORS.greenSoft },
+        { label: 'إجمالي التحصيل', value: money(collectionsTotal) },
         { label: 'إجمالي المصروفات', value: money(expensesTotal) },
         {
           label: 'صافي الوردية',
@@ -250,11 +256,12 @@ function generateShiftReportPdf(data) {
       r.space(4);
       r.table(
         [
-          { label: 'الوقت', width: 0.1, value: (p) => p.time },
-          { label: 'الغرفة', width: 0.1, value: (p) => p.room_number },
-          { label: 'الضيف', width: 0.3, value: (p) => p.guest_name },
-          { label: 'طريقة الدفع', width: 0.16, value: (p) => METHOD[p.method] || p.method },
-          { label: 'المبلغ', width: 0.18, bold: true, value: (p) => money(p.amount), color: (p) => (p.amount < 0 ? COLORS.danger : COLORS.greenDark) },
+          { label: 'الوقت', width: 0.09, value: (p) => p.time },
+          { label: 'الغرفة', width: 0.08, value: (p) => p.room_number },
+          { label: 'الضيف', width: 0.25, value: (p) => p.guest_name },
+          { label: 'النوع', width: 0.1, value: (p) => (p.kind === 'collection' ? 'تحصيل' : 'إيراد') },
+          { label: 'طريقة الدفع', width: 0.15, value: (p) => METHOD[p.method] || p.method },
+          { label: 'المبلغ', width: 0.17, bold: true, value: (p) => money(p.amount), color: (p) => (p.amount < 0 ? COLORS.danger : COLORS.greenDark) },
           { label: 'الحالة', width: 0.16, value: (p) => (p.is_reversal ? 'استرداد' : p.verified ? 'مؤكدة' : 'غير مؤكدة') },
         ],
         details.payments || [],
