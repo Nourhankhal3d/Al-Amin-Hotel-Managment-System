@@ -25,9 +25,9 @@
   gap: var(--space-3);
   margin: 0;
   padding: var(--space-4) var(--space-6) 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
 }
 
 .rooms-floor__title::after {
