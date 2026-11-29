@@ -13,7 +13,7 @@ const { createPayment } = require('../payments/payment.service');
 const { withSession } = require('../../utils/transaction');
 const { E } = require('../../utils/errors');
 const { isObjectId } = require('../../utils/ids');
-const { cairoDate, stayDay, noonCairo, nightsBetween, stayDays } = require('../../utils/time');
+const { cairoDate, stayDay, noonCairo, nightsBetween, stayDays ,earlyArrivalTier} = require('../../utils/time');
 const { toEgp } = require('../../utils/money');
 const { audit } = require('../audit/audit.service');
 const { AUDIT } = require('../audit/audit.actions');
@@ -65,7 +65,8 @@ async function createReservation({ guest_id, room_id, check_in, check_out, early
     price_per_night_snapshot: room.price_per_night,
     half_day_price_snapshot: room.half_day_price,
     half_day_extensions: 0,
-      early_arrival: early_arrival === true,
+         early_arrival: early_arrival === true,
+    early_fee_type: early_arrival === true ? earlyArrivalTier(now, check_in_at) : 'none',
     paid_cache: 0,
   };
   fields.total_amount = computeTotal(fields);
@@ -164,14 +165,14 @@ function resolveArrival(reservation, early_arrival, now) {
   throw E.conflict('Too early: change the reservation dates first');
 }
 
-async function applyCheckIn({ reservation, room, isEarly, newTotal, staff, shift, now, ip }, session) {
-  const resUpd = await Reservation.updateOne(
+async function applyCheckIn({ reservation, room, isEarly, earlyFeeType, newTotal, staff, shift, now, ip }, session) {  const resUpd = await Reservation.updateOne(
     { _id: reservation._id, status: 'confirmed' },
     {
       status: 'checked_in',
       check_in_staff_id: staff._id,
       check_in_shift_id: shift._id,
       early_arrival: isEarly,
+      early_fee_type: earlyFeeType,
       total_amount: newTotal,
     },
     { session }
@@ -232,10 +233,12 @@ async function checkIn({ reservation_id, early_arrival, staff, shift, ip, now })
   }
 
   const isEarly = resolveArrival(reservation, early_arrival, now);
+  const earlyFeeType = isEarly ? earlyArrivalTier(now, reservation.check_in_at) : 'none';
 
   const newTotal = computeTotal({
     ...reservation.toObject(),
     early_arrival: isEarly,
+    early_fee_type: earlyFeeType,
   });
 
   if ((reservation.paid_cache || 0) <= 0) {
@@ -247,7 +250,7 @@ async function checkIn({ reservation_id, early_arrival, staff, shift, ip, now })
   try {
     await session.withTransaction(async () => {
       updatedReservation = await applyCheckIn(
-        { reservation, room, isEarly, newTotal, staff, shift, now, ip },
+        { reservation, room, isEarly, earlyFeeType, newTotal, staff, shift, now, ip },
         session
       );
     });
@@ -298,7 +301,8 @@ async function createWalkInReservation({
     // 4. arrival rules: same function the normal check-in uses
     const reservation = await Reservation.findById(created.reservation_id).session(session);
     const isEarly = resolveArrival(reservation, early_arrival, now);
-    const newTotal = computeTotal({ ...reservation.toObject(), early_arrival: isEarly });
+    const earlyFeeType = isEarly ? earlyArrivalTier(now, reservation.check_in_at) : 'none';
+    const newTotal = computeTotal({ ...reservation.toObject(), early_arrival: isEarly, early_fee_type: earlyFeeType });
 
     // 5. first payment (rejects an amount above the remaining amount)
     await createPayment({
@@ -315,8 +319,7 @@ async function createWalkInReservation({
     });
 
     // 6. check-in: reservation -> checked_in, room -> occupied, history + audit
-    await applyCheckIn({ reservation, room, isEarly, newTotal, staff, shift, now, ip }, session);
-
+    await applyCheckIn({ reservation, room, isEarly, earlyFeeType, newTotal, staff, shift, now, ip }, session);
     return created.reservation_id;
   });
 

@@ -294,7 +294,7 @@ describe('Walk-in: instant stay (POST /api/v1/reservations/walk-in)', () => {
     const res = await walkIn(
       baseBody(room, {
         early_arrival: true,
-        payment: { amount: FULL_EARLY, payment_method: 'cash' },
+        payment: { amount: FULL, payment_method: 'cash' },
       }),
       { time: Cairo09 }
     );
@@ -303,12 +303,39 @@ describe('Walk-in: instant stay (POST /api/v1/reservations/walk-in)', () => {
     const reservation = await Reservation.findOne({});
     expect(reservation.status).toBe('checked_in');
     expect(reservation.early_arrival).toBe(true);
-    expect(reservation.total_amount).toBe(toPiastres(FULL_EARLY));
-    expect(reservation.paid_cache).toBe(toPiastres(FULL_EARLY));
+    expect(reservation.total_amount).toBe(toPiastres(FULL));
+    expect(reservation.paid_cache).toBe(toPiastres(FULL));
     const roomDoc = await Room.findById(room._id);
     expect(roomDoc.status).toBe('occupied');
   });
 
+    const Cairo02 = DateTime.fromISO(`${today}T02:00:00`, { zone: ZONE }).toISO();
+  const Cairo04 = DateTime.fromISO(`${today}T04:00:00`, { zone: ZONE }).toISO();
+
+  test('early check-in at 02:00 adds a full night (4500)', async () => {
+    const room = await createRoom();
+    const res = await walkIn(
+      baseBody(room, { early_arrival: true, payment: { amount: 4500, payment_method: 'cash' } }),
+      { time: Cairo02 }
+    );
+    expect(res.status).toBe(201);
+    const reservation = await Reservation.findOne({});
+    expect(reservation.early_fee_type).toBe('full');
+    expect(reservation.total_amount).toBe(toPiastres(4500));
+  });
+
+  test('early check-in at 04:00 adds a half day (3500)', async () => {
+    const room = await createRoom();
+    const res = await walkIn(
+      baseBody(room, { early_arrival: true, payment: { amount: 3500, payment_method: 'cash' } }),
+      { time: Cairo04 }
+    );
+    expect(res.status).toBe(201);
+    const reservation = await Reservation.findOne({});
+    expect(reservation.early_fee_type).toBe('half');
+    expect(reservation.total_amount).toBe(toPiastres(3500));
+  });
+  
   test('Option B: arriving at 09:00 for today WITHOUT early_arrival returns 409 and rolls back', async () => {
     const room = await createRoom();
     const res = await walkIn(baseBody(room), { time: Cairo09 });
