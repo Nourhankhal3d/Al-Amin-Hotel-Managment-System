@@ -1,5 +1,6 @@
 // Manager AI Assistant Controller
 const aiService = require('./ai.service');
+const recommendationsService = require('./recommendations.service');
 
 async function getOverview(req, res, next) {
   try {
@@ -62,10 +63,63 @@ async function postMessage(req, res, next) {
   }
 }
 
+async function getRecommendations(req, res, next) {
+  try {
+    const lang = req.query.lang || 'ar';
+    const recommendations = await recommendationsService.getLatestRecommendations(lang);
+    const generatedAt = recommendations[0]?.generated_at || null;
+    res.json({
+      data: recommendations,
+      meta: { generated_at: generatedAt },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function refreshRecommendations(req, res, next) {
+  try {
+    const lang = req.query.lang || 'ar';
+    const recommendations = await recommendationsService.generateRecommendations(lang);
+
+    // Cleanup old recommendations in the background
+    recommendationsService.cleanupOldRecommendations().catch((err) => {
+      console.error('[Recommendations] Cleanup failed:', err);
+    });
+
+    const generatedAt = recommendations[0]?.generated_at || null;
+    res.json({
+      data: recommendations,
+      meta: { generated_at: generatedAt },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateRecommendation(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { review_status, manager_notes } = req.body || {};
+
+    const recommendation = await recommendationsService.reviewRecommendation(id, {
+      review_status,
+      manager_notes,
+    });
+
+    res.json({ data: recommendation });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   getOverview,
   listConversations,
   createConversation,
   getConversation,
   postMessage,
+  getRecommendations,
+  refreshRecommendations,
+  updateRecommendation,
 };
