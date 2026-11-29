@@ -50,6 +50,7 @@ const yaml = require('js-yaml');
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.use('/api/v1/guest-surveys', require('./modules/guest-surveys/guestSurvey.routes'));
+app.use('/api/v1/chatbot', require('./modules/chatbot/chatbot.routes'));
 
 const apiSpecPath = path.resolve(__dirname, '../openapi/staff-management-api.yaml');
 
