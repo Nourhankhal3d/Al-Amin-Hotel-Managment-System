@@ -53,6 +53,7 @@ function createRoom(number: number, index: number): Room {
     id: `room-${roomNumber}`,
     number: roomNumber,
     type: vipNumbers.has(roomNumber) ? 'vip' : 'standard',
+    capacity: null,
     status,
     floor,
     view: (['nile', 'garden', 'city'] as const)[index % 3],

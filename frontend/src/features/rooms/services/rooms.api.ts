@@ -38,7 +38,10 @@ interface ApiRoom {
   room_id: string;
   room_number: string;
   floor: number | null;
-  room_type: string;
+  /** 'VIP' or 'Normal'; null for a storage room */
+  room_type: string | null;
+  /** Number of guests (2, 3 or 4); null when not decided yet or for storage */
+  capacity?: number | null;
   status: RoomStatus;
   description: string;
   price_per_night: number;
@@ -62,10 +65,11 @@ function mapApiRoom(room: ApiRoom): Room {
   const floor = (room.floor !== null && room.floor >= 1 && room.floor <= 3 ? room.floor : 1) as RoomFloor;
 
   return {
-    id: room.room_id,
+    // String so it always matches the id in the URL (the mock data uses numeric ids)
+    id: String(room.room_id),
     number: room.room_number,
-    // TODO: confirm with backend; single/double do not define VIP, so non-VIP is a safe guess.
-    type: room.room_type.toLowerCase() === 'vip' ? 'vip' : 'standard',
+    type: room.room_type ? (room.room_type.toLowerCase() === 'vip' ? 'vip' : 'standard') : null,
+    capacity: room.capacity ?? null,
     status: room.status,
     floor,
     view: room.view ?? 'city',

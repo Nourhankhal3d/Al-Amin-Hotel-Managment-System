@@ -419,3 +419,5 @@
   font-size: 1.1rem;
   font-weight: 700;
 }
+/* "Total debts" (المديونية): payments on stays from earlier shifts, under the revenue breakdown */
+.shift-handover__finance-debts { grid-template-columns: 1fr; margin-top: var(--space-2); }
