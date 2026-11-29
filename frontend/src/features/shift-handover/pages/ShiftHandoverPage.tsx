@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { useToast } from '../../../components/ui/ToastContext';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
@@ -119,24 +120,34 @@ export function ShiftHandoverPage() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [reportDownloaded, setReportDownloaded] = useState(false);
+  // Shown above the page after the handover when the report could not be downloaded automatically
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
+  const toast = useToast();
 
   const isHandedOver = handover.isSuccess || summary?.shift.status === 'handed_over';
 
-  async function downloadReport() {
-    if (!summary) return;
+  // Returns null when the file was downloaded, otherwise the error
+  async function downloadReport(shiftId = summary?.shift.shift_id): Promise<unknown> {
+    if (!shiftId) return null;
     setIsDownloading(true);
     setReportError(null);
     try {
-      const report = await getShiftReport(summary.shift.shift_id);
+      const report = await getShiftReport(shiftId);
       const url = URL.createObjectURL(report);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `shift-${summary.shift.shift_id}-report.pdf`;
+      link.download = `shift-${shiftId}-report.pdf`;
+      // In the page, and the file URL kept a moment, so the browser has started the download
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setReportDownloaded(true);
+      setReportNotice(null);
+      return null;
     } catch (downloadError) {
       setReportError(downloadError);
+      return downloadError;
     } finally {
       setIsDownloading(false);
     }
@@ -150,10 +161,44 @@ export function ShiftHandoverPage() {
     setIsConfirming(true);
   }
 
-  function confirmHandover() {
-    if (!acknowledged) return;
+  // PO: the official report must download automatically once the handover succeeds.
+  // The dialog stays open (confirm disabled) while sending, so it cannot be sent twice.
+  async function confirmHandover() {
+    if (!acknowledged || handover.isPending) return;
+    let shift;
+    try {
+      shift = await handover.mutateAsync({ shift_notes: notes ?? summary?.shift.shift_notes ?? '' });
+    } catch {
+      // Same as before: the error is shown on the page and the shift stays open
+      setIsConfirming(false);
+      return;
+    }
     setIsConfirming(false);
-    handover.mutate({ shift_notes: notes ?? summary?.shift.shift_notes ?? '' });
+
+    const reportFailed = () => {
+      setReportError(null);
+      setReportNotice(t('handoverPage.reportFailed'));
+      toast.notify(t('handoverPage.reportFailed'), 'warning');
+    };
+
+    // When the response says the report was not created, do not try to download it
+    if (shift.report_status && shift.report_status !== 'ready') {
+      reportFailed();
+      return;
+    }
+
+    const downloadError = await downloadReport(shift.shift_id);
+    if (!downloadError) {
+      toast.notify(t('handoverPage.success'), 'success');
+    } else if (downloadError instanceof AppError && downloadError.code === 'NOT_FOUND') {
+      // The backend answers "not found" when the report was not created at handover
+      reportFailed();
+    } else {
+      // Handed over, but the file did not download: the "download report" button stays for another try
+      setReportError(null);
+      setReportNotice(t('handoverPage.downloadFailed'));
+      toast.notify(t('handoverPage.success'), 'success');
+    }
   }
 
   const hero = (actions: boolean) => (
@@ -219,6 +264,8 @@ export function ShiftHandoverPage() {
     <div className="feature-page shift-handover">
       {hero(true)}
 
+      {isHandedOver && reportNotice && <ErrorState title={t('handoverPage.actionError')} message={reportNotice} />}
+
       {isHandedOver && (
         <Card className="shift-handover__report">
           <div>
@@ -226,7 +273,7 @@ export function ShiftHandoverPage() {
               {reportDownloaded ? t('handoverPage.reportDone') : t('handoverPage.reportPending')}
             </span>
             <h2>{t('handoverPage.reportTitle')}</h2>
-            <p>{t('handoverPage.reportDesc')}</p>
+            <p>{reportDownloaded ? t('handoverPage.reportDescDone') : t('handoverPage.reportDesc')}</p>
           </div>
           <Button variant="gold" onClick={() => void downloadReport()} disabled={isDownloading}>
             <FileText aria-hidden="true" />
@@ -369,8 +416,10 @@ export function ShiftHandoverPage() {
           cancelLabel={t('handoverPage.confirm.cancel')}
           busy={handover.isPending}
           confirmDisabled={!acknowledged}
-          onConfirm={confirmHandover}
-          onCancel={() => setIsConfirming(false)}
+          onConfirm={() => void confirmHandover()}
+          onCancel={() => {
+            if (!handover.isPending) setIsConfirming(false);
+          }}
         >
           <label className="shift-handover__ack">
             <input

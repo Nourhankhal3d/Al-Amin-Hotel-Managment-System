@@ -20,6 +20,8 @@ export interface Shift {
   status: ShiftStatus;
   handed_over_at?: string | null;
   shift_notes?: string | null;
+  /** Only if the handover response includes it: whether the PDF report was created */
+  report_status?: 'pending' | 'ready' | 'failed';
 }
 
 export interface PaymentTotals {
