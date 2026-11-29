@@ -1,4 +1,4 @@
-﻿const { Schema, model } = require('mongoose');
+const { Schema, model } = require('mongoose');
 
 const shiftReportSchema = new Schema(
   {
@@ -63,6 +63,35 @@ const shiftReportSchema = new Schema(
     cash_total: {
       type: Number,
       default: 0,
+    },
+    counted_cash: {
+      type: Number,
+      default: null,
+    },
+    expected_cash: {
+      type: Number,
+      default: null,
+    },
+    cash_variance: {
+      type: Number,
+      default: 0,
+    },
+    variance_reason: {
+      type: String,
+      default: null,
+    },
+    relieving_staff_id: {
+      type: Schema.Types.ObjectId,
+      ref: 'Staff',
+      default: null,
+    },
+    relieving_staff_name: {
+      type: String,
+      default: null,
+    },
+    signed_off_at: {
+      type: Date,
+      default: null,
     },
     instapay_total: {
       type: Number,

@@ -20,7 +20,7 @@ export function CreateExpenseDrawer({
   onClose,
   onExpenseCreated,
 }: CreateExpenseDrawerProps) {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const { showToast } = useToast();
   const createMutation = useCreateExpense();
 
@@ -31,12 +31,15 @@ export function CreateExpenseDrawer({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const categoryOptions: SelectOption[] = [
-    { value: 'CLEANING', label: t('manager.finance.categories.cleaning') || 'تنظيف' },
-    { value: 'MAINTENANCE', label: t('manager.finance.categories.maintenance') || 'صيانة' },
-    { value: 'UTILITIES', label: t('manager.finance.categories.utilities') || 'مرافق' },
-    { value: 'EMERGENCY', label: t('manager.finance.categories.emergency') || 'طوارئ' },
-    { value: 'SALARIES', label: language === 'ar' ? 'رواتب' : 'Salaries' },
-    { value: 'OTHER', label: language === 'ar' ? 'أخرى' : 'Other' },
+    { value: 'ROOMS_OPERATING', label: language === 'ar' ? 'تشغيل الغرف وبياضات (USALI Rooms)' : 'Rooms Operating (Linens, Supplies)' },
+    { value: 'FOOD_BEVERAGE', label: language === 'ar' ? 'أغذية ومشروبات (F&B)' : 'Food & Beverage' },
+    { value: 'PROPERTY_MAINTENANCE', label: language === 'ar' ? 'صيانة المبنى والتشغيل (POM)' : 'Property Ops & Maintenance (POM)' },
+    { value: 'UTILITIES_ENERGY', label: language === 'ar' ? 'مرافق وطاقة ومياه (EWW)' : 'Utilities & Energy (EWW)' },
+    { value: 'ADMINISTRATIVE_GENERAL', label: language === 'ar' ? 'إدارية وعمومية (A&G)' : 'Admin & General (A&G)' },
+    { value: 'SALARIES_PAYROLL', label: language === 'ar' ? 'رواتب وأجور تشغيلية' : 'Salaries & Payroll' },
+    { value: 'MARKETING_OTA', label: language === 'ar' ? 'تسويق وعمولات حجز (OTA)' : 'Marketing & OTA Commissions' },
+    { value: 'EMERGENCY', label: language === 'ar' ? 'طوارئ وتشغيل استثنائي' : 'Emergency & Contingency' },
+    { value: 'OTHER', label: language === 'ar' ? 'مصروفات أخرى' : 'Other' },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {

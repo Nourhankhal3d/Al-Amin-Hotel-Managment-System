@@ -5,6 +5,7 @@ const {
   Reservation,
   Guest,
   RoomStatusHistory,
+  CleaningTask,
 } = require('../../db/models');
 const { E } = require('../../utils/errors');
 const { stayDay, cairoDate, nightsBetween, stayDays } = require('../../utils/time');
@@ -176,6 +177,42 @@ async function changeStatus({ roomId, status, notes, staff, shift, ip, now }) {
         { session }
       );
       history = h;
+
+      if (status === 'cleaning') {
+        const existingPending = await CleaningTask.findOne({
+          room_id: room._id,
+          status: 'pending',
+        }).session(session);
+        if (!existingPending) {
+          await CleaningTask.create(
+            [
+              {
+                room_id: room._id,
+                shift_id: shift._id,
+                assigned_by_staff_id: staff._id,
+                cleaner_name: null,
+                priority: 'medium',
+                status: 'pending',
+                notes: sanitizeText(notes || `طلب تنظيف للغرفة ${room.room_number}`),
+                assigned_at: now,
+              },
+            ],
+            { session }
+          );
+        }
+      } else if (status === 'available') {
+        await CleaningTask.updateMany(
+          { room_id: room._id, status: 'pending' },
+          {
+            $set: {
+              status: 'done',
+              finished_at: now,
+              notes: 'تم إنهاء التنظيف وتأكيد جاهزية الغرفة',
+            },
+          },
+          { session }
+        );
+      }
 
       await audit(
         {

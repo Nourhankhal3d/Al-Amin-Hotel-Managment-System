@@ -22,9 +22,11 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin: 0 28px;
-  padding: 28px 0 20px;
+  padding: 24px 28px 18px;
   border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+  position: relative;
+  z-index: 10;
 }
 
 .drawer__eyebrow {
@@ -72,8 +74,9 @@
 }
 
 .drawer__footer .ui-button--primary {
-  background: var(--color-primary);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--color-primary) 30%, transparent);
+  color: #ffffff !important;
+  background: #16a34a;
+  box-shadow: 0 8px 20px color-mix(in srgb, #16a34a 30%, transparent);
 }
 
 .drawer__footer .ui-button--secondary {
@@ -88,7 +91,11 @@
 }
 
 [data-theme="dark"] .drawer__header,
-.dark .drawer__header,
+.dark .drawer__header {
+  background: #12181f;
+  border-color: #2a3441;
+}
+
 [data-theme="dark"] .drawer__footer,
 .dark .drawer__footer {
   border-color: #2a3441;

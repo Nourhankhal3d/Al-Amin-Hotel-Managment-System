@@ -13,7 +13,11 @@ export function useRoomNumbers() {
 }
 
 export function useHousekeepingTasks() {
-  return useQuery({ queryKey: housekeepingKeys.tasks(), queryFn: getHousekeepingTasks });
+  return useQuery({
+    queryKey: housekeepingKeys.tasks(),
+    queryFn: getHousekeepingTasks,
+    refetchInterval: 5000,
+  });
 }
 
 export function useCreateHousekeepingTask() {

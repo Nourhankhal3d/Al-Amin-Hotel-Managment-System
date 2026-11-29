@@ -52,6 +52,14 @@ export function RoomTile({ room, onClick, className = '' }: RoomTileProps) {
         <span className={`room-tile__status-badge room-tile__status-badge--${room.status}`}>
           {statusLabel}
         </span>
+        {room.status === 'available' && room.isInspected && (
+          <span
+            className="room-tile__inspected-badge"
+            title={language === 'ar' ? 'معتمدة بعد الفحص وجاهزة للتسكين' : 'Inspected & Ready'}
+          >
+            ✓ {language === 'ar' ? 'معتمدة' : 'Inspected'}
+          </span>
+        )}
       </div>
 
       <div className="room-tile__info-row">

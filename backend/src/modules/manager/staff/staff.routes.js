@@ -10,6 +10,7 @@ router.get('/', staffController.list);
 router.post('/', noStore, staffController.create);
 router.get('/:id', staffController.getById);
 router.patch('/:id', staffController.update);
+router.delete('/:id/permanent', staffController.deletePermanent);
 router.delete('/:id', staffController.deactivate);
 router.post('/:id/reactivate', staffController.reactivate);
 router.post('/:id/reset-password', noStore, managerResetStaffPasswordRateLimiter, staffController.resetPassword);

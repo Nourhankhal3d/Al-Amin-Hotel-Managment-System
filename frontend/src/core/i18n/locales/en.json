@@ -1595,10 +1595,13 @@
       "resetPassword": "Reset password",
       "deactivate": "Deactivate account",
       "reactivate": "Reactivate account",
+      "deleteAccount": "Delete permanently",
       "resetConfirmTitle": "Reset {name}'s password?",
       "resetConfirmText": "A new temporary password is created and every open session of this account is ended.",
       "deactivateConfirmTitle": "Deactivate {name}'s account?",
       "deactivateConfirmText": "The employee can't sign in and their open sessions are ended. You can reactivate the account later.",
+      "deleteConfirmTitle": "Permanently delete {name}'s account?",
+      "deleteConfirmText": "This cannot be undone. All their data, sessions, and scheduled shifts will be permanently removed from the system.",
       "passwordDialogCreatedTitle": "{name}'s account was created",
       "passwordDialogResetTitle": "New password for {name}",
       "passwordDialogText": "Temporary password: {password} — copy it and hand it to the employee, it won't be shown again.",
@@ -1607,7 +1610,8 @@
       "passwordCopyFailed": "Couldn't copy, write it down instead",
       "toastShiftNotSet": "The account was created but the shift wasn't set: {reason}",
       "toastDeactivated": "{name}'s account was deactivated",
-      "toastReactivated": "{name}'s account was reactivated"
+      "toastReactivated": "{name}'s account was reactivated",
+      "toastDeleted": "{name}'s account was permanently deleted"
     },
     "shifts": {
       "eyebrow": "Daily supervision",

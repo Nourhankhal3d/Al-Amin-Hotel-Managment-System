@@ -96,6 +96,19 @@ async function resetPassword(req, res, next) {
   }
 }
 
+async function deletePermanent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const actorStaff = req.auth?.staff || req.staff;
+    const ip = req.ip;
+
+    const result = await staffService.deleteStaffPermanent(id, actorStaff, ip);
+    res.json({ data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   list,
   getById,
@@ -104,4 +117,5 @@ module.exports = {
   deactivate,
   reactivate,
   resetPassword,
+  deletePermanent,
 };

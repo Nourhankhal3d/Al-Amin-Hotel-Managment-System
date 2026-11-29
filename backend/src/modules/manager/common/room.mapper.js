@@ -18,14 +18,19 @@ const toPhysical = (r) => {
 };
 
 const fromPhysical = (p) => {
+  const norm = String(p || '').toUpperCase().trim();
   const map = {
     CLEAN: { status: 'available', inspected: false },
     INSPECTED: { status: 'available', inspected: true },
+    AVAILABLE: { status: 'available', inspected: true },
     DIRTY: { status: 'cleaning', inspected: false },
+    CLEANING: { status: 'cleaning', inspected: false },
     MAINTENANCE: { status: 'maintenance', inspected: false },
+    OOO: { status: 'maintenance', inspected: false },
     OUT_OF_SERVICE: { status: 'out_of_service', inspected: false },
+    OOS: { status: 'out_of_service', inspected: false },
   };
-  return map[p] || map.CLEAN;
+  return map[norm] || map.CLEAN;
 };
 
 /**

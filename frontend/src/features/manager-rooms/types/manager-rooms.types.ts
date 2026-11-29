@@ -5,6 +5,18 @@ export type RoomType = 'standard' | 'vip';
 
 export type RoomStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'maintenance' | 'out_of_service';
 
+export type RoomPhysicalStatus =
+  | 'CLEAN'
+  | 'DIRTY'
+  | 'INSPECTED'
+  | 'MAINTENANCE'
+  | 'OUT_OF_SERVICE';
+
+export type RoomOccupancyStatus =
+  | 'AVAILABLE'
+  | 'OCCUPIED'
+  | 'RESERVED';
+
 export interface RoomLogItem {
   id: string;
   action: string;
@@ -19,6 +31,9 @@ export interface ManagerRoom {
   floor: number;
   type: RoomType;
   status: RoomStatus;
+  physicalStatus?: RoomPhysicalStatus;
+  occupancyStatus?: RoomOccupancyStatus;
+  isInspected?: boolean;
   price: number;
   guestName?: string;
   log: RoomLogItem[];

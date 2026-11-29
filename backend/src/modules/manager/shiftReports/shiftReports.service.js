@@ -38,6 +38,11 @@ async function findReport(id) {
 }
 
 function toReportDto(report) {
+  const cashTotal = report.cash_total || 0;
+  const countedCash = report.counted_cash !== undefined && report.counted_cash !== null ? report.counted_cash : cashTotal;
+  const expectedCash = report.expected_cash !== undefined && report.expected_cash !== null ? report.expected_cash : cashTotal;
+  const cashVariance = report.cash_variance !== undefined && report.cash_variance !== null ? report.cash_variance : (countedCash - expectedCash);
+
   return {
     report_id: String(report._id),
     shift_id: String(report.shift_id),
@@ -49,7 +54,13 @@ function toReportDto(report) {
     cleaning_tasks: report.tasks_cleaning,
     maintenance_requests: report.maintenance_requests,
     pending_items: report.pending_items,
-    cash_total: report.cash_total,
+    cash_total: cashTotal,
+    counted_cash: countedCash,
+    expected_cash: expectedCash,
+    cash_variance: cashVariance,
+    variance_reason: report.variance_reason || null,
+    relieving_staff_name: report.relieving_staff_name || null,
+    signed_off_at: report.signed_off_at || null,
     instapay_total: report.instapay_total,
     vodafone_cash_total: report.vodafone_cash_total,
     gross_revenue: report.gross_revenue,

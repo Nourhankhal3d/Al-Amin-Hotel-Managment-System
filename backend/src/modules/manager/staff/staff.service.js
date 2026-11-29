@@ -2,7 +2,18 @@
 // Implements complete staff management specifications from M4 Guide
 
 const mongoose = require('mongoose');
-const { Staff, Session, ShiftSchedule, Shift, CleaningTask, MaintenanceIssue } = require('../../../db/models');
+const {
+  Staff,
+  Session,
+  ShiftSchedule,
+  Shift,
+  CleaningTask,
+  MaintenanceIssue,
+  ShiftException,
+  Attendance,
+  PasswordResetRequest,
+  Notification,
+} = require('../../../db/models');
 const { E } = require('../../../utils/errors');
 const { cairoDate, ZONE } = require('../../../utils/time');
 const { DateTime } = require('luxon');
@@ -442,6 +453,72 @@ async function deactivateStaff(staffId, actorStaff, ip) {
   return getStaff(staffId, 'today_shift,workload');
 }
 
+async function deleteStaffPermanent(staffId, actorStaff, ip) {
+  if (!mongoose.isValidObjectId(staffId)) throw E.notFound('Staff not found');
+  const target = await Staff.findById(staffId);
+  if (!target) throw E.notFound('Staff not found');
+
+  if (String(staffId) === String(actorStaff._id)) {
+    throw E.conflict('You cannot delete your own account');
+  }
+
+  canManage(actorStaff, target);
+
+  // Check open shifts
+  const openShift = await Shift.exists({ staff_id: staffId, status: { $in: ['active', 'open'] } });
+  if (openShift) {
+    throw E.conflict('Employee has an active shift. Please close or cancel the shift first', 'SHIFT_ALREADY_STARTED');
+  }
+
+  // Prevent deleting the last active manager/admin
+  if (['manager', 'admin'].includes(target.role)) {
+    const others = await Staff.countDocuments({
+      _id: { $ne: staffId },
+      role: { $in: ['manager', 'admin'] },
+      active: true,
+    });
+    if (!others) {
+      throw E.conflict('This is the last active manager or admin');
+    }
+  }
+
+  await runInTransaction(async (session) => {
+    // 1. Remove sessions
+    await Session.deleteMany({ staff_id: staffId }).session(session);
+    // 2. Remove future shift schedules & exceptions & attendance
+    await ShiftSchedule.deleteMany({ staff_id: staffId }).session(session);
+    await ShiftException.deleteMany({ staff_id: staffId }).session(session);
+    await Attendance.deleteMany({ staff_id: staffId }).session(session);
+    await PasswordResetRequest.deleteMany({ staff_id: staffId }).session(session);
+    await Notification.deleteMany({ recipient_staff_id: staffId }).session(session);
+
+    // 3. For any active cleaning tasks assigned to this cleaner, unassign them
+    await CleaningTask.updateMany(
+      { cleaner_name: target.name, status: { $in: ['pending', 'in_progress'] } },
+      { $set: { cleaner_name: null, status: 'pending' } }
+    ).session(session);
+
+    // 4. Delete the staff document permanently
+    await Staff.deleteOne({ _id: staffId }).session(session);
+  });
+
+  await audit({
+    action: 'DELETED_STAFF',
+    actorStaffId: actorStaff._id,
+    entity: 'Staff',
+    entityId: staffId,
+    details: {
+      username: target.username,
+      name: target.name,
+      role: target.role,
+      email: target.email,
+    },
+    ip,
+  });
+
+  return { success: true, staff_id: String(staffId), message: 'Employee permanently deleted' };
+}
+
 async function reactivateStaff(staffId, actorStaff, ip) {
   if (!mongoose.isValidObjectId(staffId)) throw E.notFound('Staff not found');
   const target = await Staff.findById(staffId);
@@ -523,6 +600,7 @@ module.exports = {
   createStaff,
   updateStaff,
   deactivateStaff,
+  deleteStaffPermanent,
   reactivateStaff,
   resetPassword,
 };

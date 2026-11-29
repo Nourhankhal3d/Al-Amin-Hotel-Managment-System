@@ -133,6 +133,16 @@ export interface ReportAggregatedDto {
   total_rooms: number; // e.g. 36
   transactions_count: number; // e.g. 18
   completed_tasks_count: number; // e.g. 9
+  adr?: number;
+  revpar?: number;
+  goppar?: number;
+  net_revpar?: number;
+  hospitality_kpis?: {
+    adr: number;
+    revpar: number;
+    goppar: number;
+    net_revpar: number;
+  };
   payment_methods: {
     cash: number; // 42%
     instapay: number; // 34%

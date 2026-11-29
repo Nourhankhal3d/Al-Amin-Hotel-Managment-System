@@ -1606,10 +1606,13 @@
       "resetPassword": "إعادة تعيين كلمة المرور",
       "deactivate": "إيقاف الحساب",
       "reactivate": "إعادة تفعيل الحساب",
+      "deleteAccount": "حذف نهائي",
       "resetConfirmTitle": "إعادة تعيين كلمة مرور {name}؟",
       "resetConfirmText": "سيتم إنشاء كلمة مرور مؤقتة جديدة وإنهاء كل الجلسات المفتوحة لهذا الحساب.",
       "deactivateConfirmTitle": "إيقاف حساب {name}؟",
       "deactivateConfirmText": "لن يتمكن الموظف من تسجيل الدخول، وسيتم إنهاء جلساته المفتوحة. يمكنك إعادة تفعيل الحساب لاحقًا.",
+      "deleteConfirmTitle": "حذف حساب {name} نهائيًا؟",
+      "deleteConfirmText": "لا يمكن التراجع عن هذا الإجراء. سيتم حذف جميع البيانات والجلسات والورديات المجدولة نهائيًا من النظام.",
       "passwordDialogCreatedTitle": "تم إنشاء حساب {name}",
       "passwordDialogResetTitle": "كلمة المرور الجديدة لـ {name}",
       "passwordDialogText": "كلمة المرور المؤقتة: {password} — انسخها وسلّمها للموظف، لن تظهر مرة أخرى.",
@@ -1618,7 +1621,8 @@
       "passwordCopyFailed": "تعذّر النسخ، اكتبها يدويًا",
       "toastShiftNotSet": "تم إنشاء الحساب لكن لم تُحدَّد الوردية: {reason}",
       "toastDeactivated": "تم إيقاف حساب {name}",
-      "toastReactivated": "تمت إعادة تفعيل حساب {name}"
+      "toastReactivated": "تمت إعادة تفعيل حساب {name}",
+      "toastDeleted": "تم حذف حساب {name} نهائيًا"
     },
     "shifts": {
       "eyebrow": "الإشراف اليومي",

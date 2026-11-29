@@ -279,7 +279,7 @@ describe('Feature 10: Cleaning Tasks and Maintenance Issues', () => {
       expect(retryRes.body.error.message).toContain('already done');
     });
 
-    test('completing cleaning task does NOT change room status', async () => {
+    test('completing cleaning task updates room status to available (clean, pending inspection)', async () => {
       const room = await createRoom({ room_number: '105', status: 'cleaning' });
       const task = await CleaningTask.create({
         room_id: room._id,
@@ -297,9 +297,10 @@ describe('Feature 10: Cleaning Tasks and Maintenance Issues', () => {
 
       expect(res.status).toBe(200);
 
-      // Verify room remains in cleaning status
+      // Verify room transitions to available (clean, pending manager inspection)
       const roomDoc = await Room.findById(room._id);
-      expect(roomDoc.status).toBe('cleaning');
+      expect(roomDoc.status).toBe('available');
+      expect(roomDoc.inspected).toBe(false);
     });
 
     test('empty PATCH body returns 400 VALIDATION_ERROR', async () => {

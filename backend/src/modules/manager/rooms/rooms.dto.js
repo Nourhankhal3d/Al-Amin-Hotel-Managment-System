@@ -15,6 +15,7 @@ function toManagerRoomDto(room, { occupancyStatus = 'VACANT', physicalStatus = '
     room_type_name: room.room_type_id?.name || room.room_type,
     physical_status: physicalStatus,
     occupancy_status: occupancyStatus,
+    inspected: Boolean(room.inspected),
     price_per_night: priceEgp,
     rack_rate: priceEgp,
     price: priceEgp,

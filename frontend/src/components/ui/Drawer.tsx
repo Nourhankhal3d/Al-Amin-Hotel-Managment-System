@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import './Drawer.css';
 
@@ -25,8 +25,13 @@ export function Drawer({
   side,
   className,
 }: DrawerProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
@@ -60,7 +65,7 @@ export function Drawer({
           </div>
           <button type="button" className="drawer__close" onClick={onClose} aria-label={closeLabel}>×</button>
         </header>
-        <div className="drawer__content">{children}</div>
+        <div ref={contentRef} className="drawer__content">{children}</div>
         {footer && <footer className="drawer__footer">{footer}</footer>}
       </aside>
     </div>

@@ -29,6 +29,10 @@ export function ReportKpiCards({ snapshot, className = '' }: ReportKpiCardsProps
     formatNumber(snapshot.totals.completedTasks, language),
   );
 
+  const adr = snapshot.hospitalityKpis?.adr ?? (snapshot.totals.occupiedRooms ? Math.round(snapshot.totals.revenue / snapshot.totals.occupiedRooms) : 0);
+  const revpar = snapshot.hospitalityKpis?.revpar ?? (snapshot.totals.totalRooms ? Math.round(snapshot.totals.revenue / snapshot.totals.totalRooms) : 0);
+  const goppar = snapshot.hospitalityKpis?.goppar ?? (snapshot.totals.totalRooms ? Math.round((snapshot.totals.revenue - snapshot.totals.expenses) / snapshot.totals.totalRooms) : 0);
+
   return (
     <div className={`report-kpi-cards ${className}`.trim()} role="region" aria-label={t('manager.reports.hero.title')}>
       {/* 1. Profit Margin Card */}
@@ -44,7 +48,46 @@ export function ReportKpiCards({ snapshot, className = '' }: ReportKpiCardsProps
         </span>
       </div>
 
-      {/* 2. VIP Rooms Performance Card */}
+      {/* 2. ADR Card */}
+      <div className="report-kpi-card">
+        <span className="report-kpi-card__label">
+          {language === 'ar' ? 'متوسط السعر اليومي (ADR)' : 'Average Daily Rate (ADR)'}
+        </span>
+        <strong className="report-kpi-card__value">
+          {formatNumber(adr, language)}
+        </strong>
+        <span className="report-kpi-card__hint">
+          {language === 'ar' ? 'ج.م / الغرفة المباعة' : 'EGP / Sold Room'}
+        </span>
+      </div>
+
+      {/* 3. RevPAR Card */}
+      <div className="report-kpi-card">
+        <span className="report-kpi-card__label">
+          {language === 'ar' ? 'إيراد الغرفة المتاحة (RevPAR)' : 'RevPAR'}
+        </span>
+        <strong className="report-kpi-card__value">
+          {formatNumber(revpar, language)}
+        </strong>
+        <span className="report-kpi-card__hint">
+          {language === 'ar' ? 'ج.م / الغرفة المتاحة' : 'EGP / Available Room'}
+        </span>
+      </div>
+
+      {/* 4. GOPPAR Card */}
+      <div className="report-kpi-card">
+        <span className="report-kpi-card__label">
+          {language === 'ar' ? 'الربح التشغيلي للغرفة (GOPPAR)' : 'GOPPAR'}
+        </span>
+        <strong className="report-kpi-card__value">
+          {formatNumber(goppar, language)}
+        </strong>
+        <span className="report-kpi-card__hint">
+          {completedTasksSubtext}
+        </span>
+      </div>
+
+      {/* 5. VIP Rooms Performance Card */}
       <div className="report-kpi-card">
         <span className="report-kpi-card__label">
           {t('manager.reports.kpis.vipRoomsPerformance')}
@@ -55,7 +98,7 @@ export function ReportKpiCards({ snapshot, className = '' }: ReportKpiCardsProps
         <span className="report-kpi-card__hint">{vipRevenueSubtext}</span>
       </div>
 
-      {/* 3. Standard Rooms Performance Card */}
+      {/* 6. Standard Rooms Performance Card */}
       <div className="report-kpi-card">
         <span className="report-kpi-card__label">
           {t('manager.reports.kpis.standardRoomsPerformance')}
@@ -64,17 +107,6 @@ export function ReportKpiCards({ snapshot, className = '' }: ReportKpiCardsProps
           {formatPercent(snapshot.roomsPerformance.standard?.occupancy ?? 0, language)}
         </strong>
         <span className="report-kpi-card__hint">{standardRevenueSubtext}</span>
-      </div>
-
-      {/* 4. Transactions Card */}
-      <div className="report-kpi-card">
-        <span className="report-kpi-card__label">
-          {t('manager.reports.kpis.transactions')}
-        </span>
-        <strong className="report-kpi-card__value">
-          {formatNumber(snapshot.totals.transactions, language)}
-        </strong>
-        <span className="report-kpi-card__hint">{completedTasksSubtext}</span>
       </div>
     </div>
   );

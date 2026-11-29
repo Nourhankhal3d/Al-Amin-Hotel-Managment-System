@@ -98,6 +98,38 @@ export function HandoverReviewDrawer({ reportId, isSaving, onDecide, onClose }: 
           </div>
         </section>
 
+        {/* Blind Cash Reconciliation Panel */}
+        <section>
+          <h3 className="shift-drawer__heading">
+            {language === 'ar' ? 'مطابقة الدرج النقدي (Blind Drop Reconciliation)' : 'Cash Drawer Reconciliation'}
+          </h3>
+          <div className="shift-drawer__grid">
+            <ShiftInfoTile label={language === 'ar' ? 'النقدية المتوقعة بالنظام' : 'System Expected Cash'}>
+              {formatNumber(report.expected_cash ?? report.cash_total ?? 0, language)} ج.م
+            </ShiftInfoTile>
+            <ShiftInfoTile label={language === 'ar' ? 'المورد فعلياً (العد الأعمى)' : 'Counted Cash Drop'}>
+              {formatNumber(report.counted_cash ?? report.cash_total ?? 0, language)} ج.م
+            </ShiftInfoTile>
+            <ShiftInfoTile label={language === 'ar' ? 'فارق العجز / الفائض' : 'Variance (Over/Short)'}>
+              <span style={{
+                color: (report.cash_variance ?? 0) === 0 ? '#10b981' : (report.cash_variance ?? 0) > 0 ? '#f59e0b' : '#ef4444',
+                fontWeight: 'bold',
+              }}>
+                {(report.cash_variance ?? 0) === 0
+                  ? (language === 'ar' ? '✓ متوازن تماماً (0.00)' : '✓ Balanced (0.00)')
+                  : `${(report.cash_variance ?? 0) > 0 ? '+' : ''}${formatNumber(report.cash_variance ?? 0, language)} ج.م`}
+              </span>
+            </ShiftInfoTile>
+            <ShiftInfoTile label={language === 'ar' ? 'التوقيع الثنائي للاستلام' : 'Dual Handover Sign-off'}>
+              <span style={{ fontSize: '0.85rem' }}>
+                {report.relieving_staff_name
+                  ? `${language === 'ar' ? 'المستلم:' : 'Relieved by:'} ${report.relieving_staff_name}`
+                  : (language === 'ar' ? 'تم تسليم الوردية' : 'Handover Submitted')}
+              </span>
+            </ShiftInfoTile>
+          </div>
+        </section>
+
         <section>
           <h3 className="shift-drawer__heading">{t('handoverNotes')}</h3>
           <p className="shift-drawer__box" dir="auto">

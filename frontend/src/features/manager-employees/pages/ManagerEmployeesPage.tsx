@@ -31,6 +31,7 @@ import {
 } from '../constants/employees.constants';
 import {
   useCreateStaff,
+  useDeleteStaff,
   useResetStaffPassword,
   useSetStaffActive,
   useShiftCoverage,
@@ -111,6 +112,7 @@ export function ManagerEmployeesPage() {
   const createStaff = useCreateStaff();
   const updateStaff = useUpdateStaff();
   const setStaffActive = useSetStaffActive();
+  const deleteStaff = useDeleteStaff();
   const resetPassword = useResetStaffPassword();
   const employees = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
   const coverage = useMemo(() => coverageQuery.data ?? [], [coverageQuery.data]);
@@ -249,6 +251,19 @@ export function ManagerEmployeesPage() {
     try {
       await setStaffActive.mutateAsync({ staffId: selectedEmployee.staff_id, active });
       toast.notify(t(active ? 'toastReactivated' : 'toastDeactivated').replace('{name}', selectedEmployee.full_name), 'success');
+      return true;
+    } catch (error) {
+      toast.notify(apiErrorText(error, t, language), 'error');
+      return false;
+    }
+  }
+
+  async function deleteEmployee() {
+    if (!selectedEmployee) return false;
+    try {
+      await deleteStaff.mutateAsync(selectedEmployee.staff_id);
+      closeDrawers();
+      toast.notify(t('toastDeleted').replace('{name}', selectedEmployee.full_name), 'success');
       return true;
     } catch (error) {
       toast.notify(apiErrorText(error, t, language), 'error');
@@ -408,13 +423,14 @@ export function ManagerEmployeesPage() {
         employees={employees}
         mode={detailsMode}
         isSaving={updateStaff.isPending}
-        isActing={setStaffActive.isPending || resetPassword.isPending}
+        isActing={setStaffActive.isPending || resetPassword.isPending || deleteStaff.isPending}
         onClose={closeDrawers}
         onEdit={() => updateParams({ mode: 'edit' })}
         onCancelEdit={() => updateParams({ mode: null })}
         onSave={saveEmployee}
         onResetPassword={resetEmployeePassword}
         onSetActive={setEmployeeActive}
+        onDelete={deleteEmployee}
       />
       <EmployeeFormDrawer
         key={isAddOpen ? `add-${createKey}` : 'add-closed'}

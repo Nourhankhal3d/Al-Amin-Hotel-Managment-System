@@ -64,6 +64,12 @@ export interface ShiftReport {
 export interface ShiftReportDetail extends ShiftReport {
   submitted_at?: string;
   cash_total?: number;
+  counted_cash?: number;
+  expected_cash?: number;
+  cash_variance?: number;
+  variance_reason?: string | null;
+  relieving_staff_name?: string | null;
+  signed_off_at?: string | null;
   instapay_total?: number;
   vodafone_cash_total?: number;
   /** Kept by the hotel from approved cancellations (v1.2 §8 settlements) */

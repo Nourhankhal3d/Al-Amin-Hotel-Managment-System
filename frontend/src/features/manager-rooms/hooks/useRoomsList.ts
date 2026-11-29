@@ -7,6 +7,7 @@ export function useRoomsList(page = 1, limit = 100) {
   return useQuery({
     queryKey: managerRoomsQueryKeys.list({ page, limit }),
     queryFn: () => getRooms(page, limit),
+    refetchInterval: 4000,
     select: (res): ManagerRoom[] => {
       const items = Array.isArray(res)
         ? res

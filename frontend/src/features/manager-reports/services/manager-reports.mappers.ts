@@ -157,6 +157,13 @@ export function mapAggregatedDtoToSnapshot(
     },
   };
 
+  const occupied = dto.occupied_rooms || 1;
+  const totalR = dto.total_rooms || 1;
+  const adr = dto.hospitality_kpis?.adr ?? Math.round(dto.revenue / occupied);
+  const revpar = dto.hospitality_kpis?.revpar ?? Math.round(dto.revenue / totalR);
+  const goppar = dto.hospitality_kpis?.goppar ?? Math.round((dto.revenue - dto.expenses) / totalR);
+  const netRevpar = dto.hospitality_kpis?.net_revpar ?? Math.round((dto.revenue - (dto.expenses * 0.35)) / totalR);
+
   return {
     period: dto.period,
     periodEndDate: dto.date,
@@ -172,6 +179,12 @@ export function mapAggregatedDtoToSnapshot(
       occupiedRooms: dto.occupied_rooms,
       totalRooms: dto.total_rooms,
       revenueChange: dto.revenue_change_percentage,
+    },
+    hospitalityKpis: {
+      adr,
+      revpar,
+      goppar,
+      netRevpar,
     },
     paymentSplit,
     monthlySeries,

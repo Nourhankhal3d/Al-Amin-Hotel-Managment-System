@@ -4,7 +4,17 @@
 export type UiPaymentMethod = 'cash' | 'instapay' | 'vodafone' | 'card';
 export type UiTransactionType = 'booking' | 'service' | 'refund' | 'deposit';
 export type UiTransactionStatus = 'completed' | 'pending' | 'refunded' | 'cancelled';
-export type UiExpenseCategory = 'cleaning' | 'maintenance' | 'utilities' | 'emergency' | 'other';
+export type UiExpenseCategory =
+  | 'rooms_operating'
+  | 'food_beverage'
+  | 'maintenance'
+  | 'utilities'
+  | 'admin_general'
+  | 'salaries'
+  | 'marketing_ota'
+  | 'cleaning'
+  | 'emergency'
+  | 'other';
 
 export interface FinanceTransaction {
   id: string;

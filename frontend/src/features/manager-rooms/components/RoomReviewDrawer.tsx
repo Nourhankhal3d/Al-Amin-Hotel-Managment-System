@@ -55,6 +55,58 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
     formatNumber(Number(room.number), language)
   );
 
+  const activePhysicalStatus: string = (
+    room.physicalStatus
+      ? room.physicalStatus.toUpperCase()
+      : room.status === 'maintenance'
+      ? 'MAINTENANCE'
+      : room.status === 'out_of_service'
+      ? 'OUT_OF_SERVICE'
+      : room.status === 'cleaning'
+      ? 'DIRTY'
+      : room.isInspected
+      ? 'INSPECTED'
+      : 'CLEAN'
+  );
+
+  const statusOptions = [
+    {
+      key: 'INSPECTED',
+      label: language === 'ar' ? 'اعتماد التفتيش (جاهزة)' : 'Pass Inspection (Ready)',
+      icon: <CheckCircle2 size={15} />,
+      isActive: activePhysicalStatus === 'INSPECTED',
+      colorClass: 'room-drawer__status-btn--inspected',
+    },
+    {
+      key: 'CLEAN',
+      label: language === 'ar' ? 'نظيفة (بانتظار التفتيش)' : 'Clean (Pending Inspection)',
+      icon: <Sparkles size={15} />,
+      isActive: activePhysicalStatus === 'CLEAN',
+      colorClass: 'room-drawer__status-btn--clean',
+    },
+    {
+      key: 'DIRTY',
+      label: language === 'ar' ? 'تحويل للتنظيف (Dirty)' : 'Needs Cleaning (Dirty)',
+      icon: <Sparkles size={15} />,
+      isActive: activePhysicalStatus === 'DIRTY' || room.status === 'cleaning',
+      colorClass: 'room-drawer__status-btn--dirty',
+    },
+    {
+      key: 'MAINTENANCE',
+      label: language === 'ar' ? 'قفل صيانة شامل (OOO)' : 'Out of Order (OOO)',
+      icon: <Wrench size={15} />,
+      isActive: activePhysicalStatus === 'MAINTENANCE' || room.status === 'maintenance',
+      colorClass: 'room-drawer__status-btn--maintenance',
+    },
+    {
+      key: 'OUT_OF_SERVICE',
+      label: language === 'ar' ? 'إيقاف مؤقت للخدمة (OOS)' : 'Out of Service (OOS)',
+      icon: <Ban size={15} />,
+      isActive: activePhysicalStatus === 'OUT_OF_SERVICE' || room.status === 'out_of_service',
+      colorClass: 'room-drawer__status-btn--oos',
+    },
+  ];
+
   const handleDownloadLog = () => {
     const success = exportRoomLogCsv(room, language);
     if (success) {
@@ -155,6 +207,11 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
               >
                 {statusLabel}
               </span>
+              {room.status === 'available' && room.isInspected && (
+                <span className="room-tile__inspected-badge">
+                  ✓ {language === 'ar' ? 'معتمدة' : 'Inspected'}
+                </span>
+              )}
             </div>
             <span className="room-drawer__summary-price">{priceText}</span>
           </div>
@@ -163,12 +220,40 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
           </div>
         </div>
 
-        {/* 4 Info Tiles */}
+        {/* 4 Info Tiles - Genuine Operational Metadata */}
         <div className="room-drawer__info-grid">
-          <RoomInfoTile label={t('manager.rooms.drawer.info.guest')} value={guestText} />
-          <RoomInfoTile label={t('manager.rooms.drawer.info.type')} value={typeLabel} />
-          <RoomInfoTile label={t('manager.rooms.drawer.info.status')} value={statusLabel} />
-          <RoomInfoTile label={t('manager.rooms.drawer.info.price')} value={priceText} />
+          <RoomInfoTile
+            label={t('manager.rooms.drawer.info.guest')}
+            value={guestText}
+          />
+          <RoomInfoTile
+            label={language === 'ar' ? 'الطابق' : 'Floor'}
+            value={language === 'ar' ? `الطابق ${formatNumber(room.floor || 1, language)}` : `Floor ${room.floor || 1}`}
+          />
+          <RoomInfoTile
+            label={language === 'ar' ? 'حالة الإشغال' : 'Occupancy Status'}
+            value={
+              room.status === 'occupied'
+                ? (language === 'ar' ? 'مشغولة بنزيل' : 'Occupied')
+                : room.status === 'reserved'
+                ? (language === 'ar' ? 'محجوزة (تسكين معلق)' : 'Reserved')
+                : (language === 'ar' ? 'شاغرة (غير مشغولة)' : 'Vacant')
+            }
+          />
+          <RoomInfoTile
+            label={language === 'ar' ? 'الحالة التشغيلية' : 'Operational Status'}
+            value={
+              activePhysicalStatus === 'INSPECTED'
+                ? (language === 'ar' ? 'معتمدة جاهزة' : 'Inspected (Ready)')
+                : activePhysicalStatus === 'CLEAN'
+                ? (language === 'ar' ? 'نظيفة (بانتظار التفتيش)' : 'Clean')
+                : activePhysicalStatus === 'DIRTY'
+                ? (language === 'ar' ? 'متسخة (تحت التنظيف)' : 'Needs Cleaning')
+                : activePhysicalStatus === 'MAINTENANCE'
+                ? (language === 'ar' ? 'صيانة (OOO)' : 'Out of Order')
+                : (language === 'ar' ? 'إيقاف خدمة (OOS)' : 'Out of Service')
+            }
+          />
         </div>
 
         {/* Room Management Actions Section */}
@@ -191,15 +276,16 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
                 disabled={saving}
                 min={0}
               />
-              <Button
-                variant="primary"
+              <button
+                type="button"
+                className="room-drawer__save-price-btn"
                 onClick={handleSavePrice}
                 disabled={saving || Number(priceInput) === room.price}
               >
                 {saving
                   ? language === 'ar' ? 'جاري الحفظ...' : 'Saving...'
                   : language === 'ar' ? 'حفظ السعر' : 'Save Price'}
-              </Button>
+              </button>
             </div>
           </div>
 
@@ -210,7 +296,7 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
             </label>
             {room.status === 'occupied' ? (
               <div className="room-drawer__occupied-note">
-                <ShieldAlert size={16} />
+                <ShieldAlert size={18} />
                 <span>
                   {language === 'ar'
                     ? 'الغرفة مشغولة حالياً بنزيل، لا يمكن تغيير حالتها يدوياً'
@@ -218,44 +304,38 @@ export function RoomReviewDrawer({ room, open, onClose, onUpdated }: RoomReviewD
                 </span>
               </div>
             ) : (
-              <div className="room-drawer__status-btn-grid">
-                <Button
-                  variant={room.status === 'available' ? 'primary' : 'glass'}
-                  className="room-drawer__status-btn"
-                  onClick={() => handleUpdateStatus('AVAILABLE')}
-                  disabled={saving || room.status === 'available'}
-                >
-                  <CheckCircle2 size={14} />
-                  <span>{language === 'ar' ? 'جاهزة ومتاحة' : 'Available'}</span>
-                </Button>
-                <Button
-                  variant={room.status === 'cleaning' ? 'primary' : 'glass'}
-                  className="room-drawer__status-btn"
-                  onClick={() => handleUpdateStatus('CLEANING')}
-                  disabled={saving || room.status === 'cleaning'}
-                >
-                  <Sparkles size={14} />
-                  <span>{language === 'ar' ? 'تحويل للتنظيف' : 'Set to Clean'}</span>
-                </Button>
-                <Button
-                  variant={room.status === 'maintenance' ? 'primary' : 'glass'}
-                  className="room-drawer__status-btn"
-                  onClick={() => handleUpdateStatus('MAINTENANCE')}
-                  disabled={saving || room.status === 'maintenance'}
-                >
-                  <Wrench size={14} />
-                  <span>{language === 'ar' ? 'قفل للصيانة' : 'Maintenance Lock'}</span>
-                </Button>
-                <Button
-                  variant={room.status === 'out_of_service' ? 'primary' : 'glass'}
-                  className="room-drawer__status-btn"
-                  onClick={() => handleUpdateStatus('OUT_OF_SERVICE')}
-                  disabled={saving || room.status === 'out_of_service'}
-                >
-                  <Ban size={14} />
-                  <span>{language === 'ar' ? 'خارج الخدمة' : 'Out of Service'}</span>
-                </Button>
-              </div>
+              <>
+                {room.status === 'reserved' && (
+                  <div className="room-drawer__reserved-note">
+                    <ShieldAlert size={18} />
+                    <span>
+                      {language === 'ar'
+                        ? 'الغرفة محجوزة لقادم (تسكين معلق) - يمكنك اعتماد التفتيش أو تحديث النظافة والصيانة قبل تسجيل الوصول'
+                        : 'Room is reserved for an incoming guest. You can verify inspection or schedule maintenance before check-in.'}
+                    </span>
+                  </div>
+                )}
+                <div className="room-drawer__status-btn-grid">
+                  {statusOptions.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={`room-drawer__status-btn ${
+                        opt.isActive ? `room-drawer__status-btn--active ${opt.colorClass}` : ''
+                      }`}
+                      onClick={() => handleUpdateStatus(opt.key)}
+                      disabled={saving || opt.isActive}
+                      title={opt.label}
+                    >
+                      {opt.icon}
+                      <span>{opt.label}</span>
+                      {opt.isActive && (
+                        <span className="room-drawer__status-check" aria-hidden="true">✓</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         </div>

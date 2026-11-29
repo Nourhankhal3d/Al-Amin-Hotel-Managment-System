@@ -6,6 +6,7 @@ import { Input } from '../../../components/ui/Input';
 import { setAccessToken } from '../../../core/api/apiClient';
 import { ROLES } from '../../../core/constants/roles';
 import { getErrorMessage } from '../../../core/errors/getErrorMessage';
+import { AppError } from '../../../core/errors/AppError';
 import { getAuthSession, setAuthSession } from '../../../core/auth/authManager';
 import { ROUTES } from '../../../core/constants/routes';
 import { useLanguage } from '../../../core/i18n/useLanguage';
@@ -94,7 +95,15 @@ export function LoginPage() {
         navigate(ROUTES.dashboard, { replace: true });
       }
     } catch (error) {
-      setApiError(getErrorMessage(error, language));
+      if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
+        setApiError(
+          language === 'ar'
+            ? 'بيانات الدخول غير صحيحة (اسم المستخدم أو كلمة المرور). يرجى التأكد والمحاولة مرة أخرى.'
+            : 'Invalid credentials (username or password). Please check and try again.'
+        );
+      } else {
+        setApiError(getErrorMessage(error, language));
+      }
     } finally {
       setLoading(false);
     }

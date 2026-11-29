@@ -1,7 +1,7 @@
 /* Report 4 Small KPI Cards */
 .report-kpi-cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-4);
   width: 100%;
 }

@@ -272,6 +272,12 @@ async function getAggregatedReport({
     });
   }
 
+  // 9. Hospitality Executive KPIs (ADR, RevPAR, GOPPAR, Net RevPAR)
+  const adr = occupied_rooms > 0 ? Math.round(revenue / occupied_rooms) : 0;
+  const revpar = total_rooms > 0 ? Math.round(revenue / total_rooms) : 0;
+  const goppar = total_rooms > 0 ? Math.round((revenue - expenses) / total_rooms) : 0;
+  const net_revpar = total_rooms > 0 ? Math.round((revenue - (expenses * 0.35)) / total_rooms) : 0;
+
   return {
     period,
     date: currentDate,
@@ -285,6 +291,16 @@ async function getAggregatedReport({
     total_rooms,
     transactions_count,
     completed_tasks_count,
+    adr,
+    revpar,
+    goppar,
+    net_revpar,
+    hospitality_kpis: {
+      adr,
+      revpar,
+      goppar,
+      net_revpar,
+    },
     payment_methods: {
       cash: cashAmount,
       instapay: instapayAmount,

@@ -7,6 +7,8 @@ const {
   Reservation,
   CleaningTask,
   MaintenanceIssue,
+  RoomStatusHistory,
+  Shift,
 } = require('../../../db/models');
 const { E } = require('../../../utils/errors');
 const { cairoDate } = require('../../../utils/time');
@@ -159,6 +161,64 @@ async function updateRoom(roomId, { price_per_night, floor, room_type_id, physic
 
   Object.assign(room, updates);
   await room.save();
+
+  if (updates.status || updates.inspected !== undefined) {
+    try {
+      await RoomStatusHistory.create({
+        room_id: room._id,
+        staff_id: actorStaff?._id || null,
+        status: updates.status || room.status,
+        notes: updates.inspected
+          ? 'Passed Inspection (Verified Ready)'
+          : (physical_status || 'Status update'),
+        changed_at: new Date(),
+      });
+    } catch {
+      // Non-blocking history log
+    }
+
+    // Auto-sync with Housekeeping Tasks:
+    // When room is turned to cleaning (DIRTY), ensure a pending cleaning task exists so receptionist & housekeeping see it
+    if (updates.status === 'cleaning') {
+      try {
+        const existingPending = await CleaningTask.findOne({
+          room_id: room._id,
+          status: 'pending',
+        });
+        if (!existingPending) {
+          const activeShift = await Shift.findOne({ status: 'open' }).sort({ opened_at: -1 }).lean();
+          await CleaningTask.create({
+            room_id: room._id,
+            shift_id: activeShift?._id || null,
+            assigned_by_staff_id: actorStaff?._id || null,
+            cleaner_name: null,
+            priority: 'medium',
+            status: 'pending',
+            notes: `تحويل للتنظيف بواسطة الإدارة (غرفة ${room.room_number})`,
+            assigned_at: new Date(),
+          });
+        }
+      } catch (err) {
+        console.error('Failed to create cleaning task on room dirty transition:', err);
+      }
+    } else if (updates.status === 'available') {
+      // When room is marked available/inspected/clean by manager, resolve any pending cleaning tasks
+      try {
+        await CleaningTask.updateMany(
+          { room_id: room._id, status: 'pending' },
+          {
+            $set: {
+              status: 'done',
+              finished_at: new Date(),
+              notes: updates.inspected ? 'تم الاعتماد والتفتيش بواسطة الإدارة' : 'تم اعتماد النظافة بواسطة الإدارة',
+            },
+          }
+        );
+      } catch (err) {
+        console.error('Failed to resolve cleaning tasks on room available transition:', err);
+      }
+    }
+  }
 
   await audit({
     action: 'UPDATED_ROOM',

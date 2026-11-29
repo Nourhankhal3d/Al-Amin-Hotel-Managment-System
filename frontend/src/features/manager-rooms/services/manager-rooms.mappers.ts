@@ -38,8 +38,11 @@ export function deriveRoomDisplayStatus(room: {
   const pStatus = (room.physical_status ?? '').toUpperCase();
   const oStatus = (room.occupancy_status ?? '').toUpperCase();
 
-  if (pStatus === 'MAINTENANCE' || pStatus === 'OUT_OF_SERVICE') {
+  if (pStatus === 'MAINTENANCE') {
     return 'maintenance';
+  }
+  if (pStatus === 'OUT_OF_SERVICE') {
+    return 'out_of_service';
   }
   if (oStatus === 'OCCUPIED') {
     return 'occupied';
@@ -119,12 +122,19 @@ export function mapRoomDtoToManagerRoom(
 
   const log = mapRoomActivitiesDto(activities);
 
+  const isInspected =
+    dto.inspected === true ||
+    (dto.physical_status ?? '').toUpperCase() === 'INSPECTED';
+
   return {
     id: dto.room_id || dto.id || String(dto.room_number),
     number: String(dto.room_number || ''),
     floor,
     type,
     status,
+    physicalStatus: (dto.physical_status ?? 'CLEAN').toUpperCase() as any,
+    occupancyStatus: (dto.occupancy_status ?? 'AVAILABLE').toUpperCase() as any,
+    isInspected,
     price,
     guestName: guestName || undefined,
     log,

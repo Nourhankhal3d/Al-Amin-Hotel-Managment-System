@@ -65,11 +65,19 @@ export interface RoomsPerformance {
   standard: RoomCategoryPerformance;
 }
 
+export interface HospitalityKpis {
+  adr: number;
+  revpar: number;
+  netRevpar: number;
+  goppar: number;
+}
+
 export interface ReportSnapshot {
   period: ReportPeriod;
   periodEndDate: string; // YYYY-MM-DD (e.g. "2025-06-18")
   formattedEndDate: string; // e.g. "18 يونيو 2025"
   totals: ReportTotals;
+  hospitalityKpis?: HospitalityKpis;
   paymentSplit: PaymentSplitItem[];
   monthlySeries: MonthlySeriesItem[]; // exactly 12 items
   expenseCategories: ExpenseCategoryItem[]; // percentages sum to 100

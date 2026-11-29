@@ -26,10 +26,17 @@ export function FinanceExpensesFilterCard({
   onReset,
   className = '',
 }: FinanceExpensesFilterCardProps) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   const categoryOptions: SelectOption[] = [
     { value: 'ALL', label: t('manager.finance.expensesFilters.all') },
+    { value: 'ROOMS_OPERATING', label: language === 'ar' ? 'تشغيل الغرف (USALI Rooms)' : 'Rooms Operating' },
+    { value: 'FOOD_BEVERAGE', label: language === 'ar' ? 'أغذية ومشروبات (F&B)' : 'Food & Beverage' },
+    { value: 'PROPERTY_MAINTENANCE', label: language === 'ar' ? 'صيانة المبنى والتشغيل (POM)' : 'Property Maintenance' },
+    { value: 'UTILITIES_ENERGY', label: language === 'ar' ? 'مرافق وطاقة (EWW)' : 'Utilities & Energy' },
+    { value: 'ADMINISTRATIVE_GENERAL', label: language === 'ar' ? 'إدارية وعمومية (A&G)' : 'Admin & General' },
+    { value: 'SALARIES_PAYROLL', label: language === 'ar' ? 'رواتب وأجور' : 'Salaries & Payroll' },
+    { value: 'MARKETING_OTA', label: language === 'ar' ? 'تسويق وعمولات حجز' : 'Marketing & OTA' },
     { value: 'CLEANING', label: t('manager.finance.categories.cleaning') },
     { value: 'MAINTENANCE', label: t('manager.finance.categories.maintenance') },
     { value: 'UTILITIES', label: t('manager.finance.categories.utilities') },

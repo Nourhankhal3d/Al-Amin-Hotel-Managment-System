@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, UserCheck, UserX } from 'lucide-react';
+import { KeyRound, Trash2, UserCheck, UserX } from 'lucide-react';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -31,16 +31,17 @@ interface EmployeeDetailsDrawerProps {
   onSave: (body: StaffUpdate) => Promise<'email' | 'national_id' | null>;
   onResetPassword: () => Promise<boolean>;
   onSetActive: (active: boolean) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
 }
 
 // Employee details (image 3.2). "تعديل البيانات" turns the same drawer into the edit form.
 // Account actions (reset password, deactivate / reactivate) come from contract v1.1 (not in the design).
 export function EmployeeDetailsDrawer({
-  employee, employees, mode, isSaving, isActing, onClose, onEdit, onCancelEdit, onSave, onResetPassword, onSetActive,
+  employee, employees, mode, isSaving, isActing, onClose, onEdit, onCancelEdit, onSave, onResetPassword, onSetActive, onDelete,
 }: EmployeeDetailsDrawerProps) {
   const { language, t: translate } = useLanguage();
   const t = (key: string) => translate(`${EMPLOYEES_I18N}.${key}`);
-  const [confirm, setConfirm] = useState<'reset' | 'deactivate' | null>(null);
+  const [confirm, setConfirm] = useState<'reset' | 'deactivate' | 'delete' | null>(null);
   if (!employee) return null;
 
   if (mode === 'edit') {
@@ -61,7 +62,14 @@ export function EmployeeDetailsDrawer({
   const shiftLabel = employee.today_shift ? t(`shifts.${employee.today_shift.shift_type}`) : t('shifts.NONE');
 
   async function runConfirm() {
-    const done = confirm === 'reset' ? await onResetPassword() : await onSetActive(false);
+    let done = false;
+    if (confirm === 'reset') {
+      done = await onResetPassword();
+    } else if (confirm === 'deactivate') {
+      done = await onSetActive(false);
+    } else if (confirm === 'delete') {
+      done = await onDelete();
+    }
     if (done) setConfirm(null);
   }
 
@@ -125,12 +133,22 @@ export function EmployeeDetailsDrawer({
                     <UserX aria-hidden="true" />
                     {t('deactivate')}
                   </Button>
+                  <Button variant="secondary" className="employee-details__danger" onClick={() => setConfirm('delete')} disabled={isActing}>
+                    <Trash2 aria-hidden="true" />
+                    {t('deleteAccount')}
+                  </Button>
                 </>
               ) : (
-                <Button variant="secondary" onClick={() => { void onSetActive(true); }} disabled={isActing}>
-                  <UserCheck aria-hidden="true" />
-                  {t('reactivate')}
-                </Button>
+                <>
+                  <Button variant="secondary" onClick={() => { void onSetActive(true); }} disabled={isActing}>
+                    <UserCheck aria-hidden="true" />
+                    {t('reactivate')}
+                  </Button>
+                  <Button variant="secondary" className="employee-details__danger" onClick={() => setConfirm('delete')} disabled={isActing}>
+                    <Trash2 aria-hidden="true" />
+                    {t('deleteAccount')}
+                  </Button>
+                </>
               )}
             </div>
           </section>
@@ -139,12 +157,24 @@ export function EmployeeDetailsDrawer({
 
       {confirm && (
         <ConfirmDialog
-          icon={confirm === 'reset' ? <KeyRound /> : <UserX />}
-          title={t(confirm === 'reset' ? 'resetConfirmTitle' : 'deactivateConfirmTitle').replace('{name}', employee.full_name)}
-          description={t(confirm === 'reset' ? 'resetConfirmText' : 'deactivateConfirmText')}
-          confirmLabel={t(confirm === 'reset' ? 'resetPassword' : 'deactivate')}
+          icon={confirm === 'reset' ? <KeyRound /> : confirm === 'delete' ? <Trash2 /> : <UserX />}
+          title={t(
+            confirm === 'reset' ? 'resetConfirmTitle' :
+            confirm === 'delete' ? 'deleteConfirmTitle' :
+            'deactivateConfirmTitle'
+          ).replace('{name}', employee.full_name)}
+          description={t(
+            confirm === 'reset' ? 'resetConfirmText' :
+            confirm === 'delete' ? 'deleteConfirmText' :
+            'deactivateConfirmText'
+          )}
+          confirmLabel={t(
+            confirm === 'reset' ? 'resetPassword' :
+            confirm === 'delete' ? 'deleteAccount' :
+            'deactivate'
+          )}
           cancelLabel={t('cancel')}
-          variant={confirm === 'deactivate' ? 'danger' : 'default'}
+          variant={confirm === 'deactivate' || confirm === 'delete' ? 'danger' : 'default'}
           busy={isActing}
           onConfirm={() => { void runConfirm(); }}
           onCancel={() => setConfirm(null)}

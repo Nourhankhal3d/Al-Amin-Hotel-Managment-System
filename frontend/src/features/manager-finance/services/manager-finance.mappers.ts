@@ -81,22 +81,35 @@ function statusLabel(status: UiTransactionStatus, isAr: boolean): string {
 }
 
 function parseCategory(raw: string): UiExpenseCategory {
-  const norm = raw.toUpperCase();
-  if (norm === 'CLEANING') return 'cleaning';
-  if (norm === 'MAINTENANCE') return 'maintenance';
-  if (norm === 'UTILITIES') return 'utilities';
+  const norm = (raw || '').toUpperCase();
+  if (norm === 'ROOMS_OPERATING' || norm === 'CLEANING') return 'rooms_operating';
+  if (norm === 'FOOD_BEVERAGE') return 'food_beverage';
+  if (norm === 'PROPERTY_MAINTENANCE' || norm === 'MAINTENANCE') return 'maintenance';
+  if (norm === 'UTILITIES_ENERGY' || norm === 'UTILITIES') return 'utilities';
+  if (norm === 'ADMINISTRATIVE_GENERAL') return 'admin_general';
+  if (norm === 'SALARIES_PAYROLL' || norm === 'SALARIES') return 'salaries';
+  if (norm === 'MARKETING_OTA') return 'marketing_ota';
   if (norm === 'EMERGENCY') return 'emergency';
   return 'other';
 }
 
 function categoryLabel(cat: UiExpenseCategory, isAr: boolean): string {
   switch (cat) {
+    case 'rooms_operating':
     case 'cleaning':
-      return isAr ? 'مستلزمات تنظيف' : 'Cleaning Supplies';
+      return isAr ? 'تشغيل الغرف وبياضات' : 'Rooms Operations & Linens';
+    case 'food_beverage':
+      return isAr ? 'أغذية ومشروبات (F&B)' : 'Food & Beverage';
     case 'maintenance':
-      return isAr ? 'مستلزمات صيانة' : 'Maintenance Supplies';
+      return isAr ? 'صيانة المبنى والتشغيل (POM)' : 'Property Ops & Maintenance';
     case 'utilities':
-      return isAr ? 'كهرباء' : 'Electricity';
+      return isAr ? 'مرافق وطاقة ومياه (EWW)' : 'Utilities & Energy';
+    case 'admin_general':
+      return isAr ? 'إدارية وعمومية (A&G)' : 'Administrative & General';
+    case 'salaries':
+      return isAr ? 'رواتب وأجور تشغيلية' : 'Salaries & Payroll';
+    case 'marketing_ota':
+      return isAr ? 'تسويق وعمولات حجز' : 'Marketing & OTA';
     case 'emergency':
       return isAr ? 'مصروفات طارئة' : 'Emergency Expenses';
     case 'other':

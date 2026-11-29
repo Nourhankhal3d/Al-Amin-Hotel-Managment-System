@@ -12,16 +12,68 @@
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.ui-button--primary { color: var(--color-surface); background: var(--color-primary); }
-.ui-button--primary:hover { background: var(--color-primary-dark); }
-.ui-button--secondary { border-color: var(--color-border); color: var(--color-ink); background: var(--color-surface); }
-.ui-button--secondary:hover { background: var(--color-primary-softer); }
-.ui-button--ghost { color: var(--color-primary-dark); background: transparent; }
-.ui-button--ghost:hover { background: var(--color-primary-soft); }
-/* hero buttons on the green banner */
-.ui-button--gold { color: var(--color-ink); background: var(--color-gold); box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-gold) 30%, transparent); }
-.ui-button--gold:hover { background: color-mix(in srgb, var(--color-gold) 88%, var(--color-surface)); }
-.ui-button--glass { border-color: var(--color-glass-border); color: var(--color-surface); background: var(--color-glass); }
-.ui-button--glass:hover { background: color-mix(in srgb, var(--color-surface) 26%, transparent); }
+/* Primary button: Always crisp, readable white text */
+.ui-button--primary {
+  color: #ffffff !important;
+  background: #16a34a;
+}
+.ui-button--primary:hover:not(:disabled) {
+  background: #15803d;
+}
+.ui-button--primary:disabled {
+  background: color-mix(in srgb, #16a34a 45%, var(--color-border));
+  color: rgba(255, 255, 255, 0.9) !important;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
 
-.ui-button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-primary) 45%, transparent); outline-offset: 2px; }
+/* Secondary button: Visible text in both light and dark themes */
+.ui-button--secondary {
+  border-color: var(--color-border);
+  color: var(--color-ink) !important;
+  background: var(--color-surface);
+}
+.ui-button--secondary:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  border-color: var(--color-primary);
+}
+.ui-button--secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Ghost button */
+.ui-button--ghost {
+  color: var(--color-primary-dark) !important;
+  background: transparent;
+}
+.ui-button--ghost:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+/* Hero buttons on the green banner */
+.ui-button--gold {
+  color: #1a222c !important;
+  background: var(--color-gold);
+  box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-gold) 30%, transparent);
+}
+.ui-button--gold:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-gold) 88%, #ffffff);
+}
+
+/* Glass hero button: Always white text with semi-transparent frosted border */
+.ui-button--glass {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+.ui-button--glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.ui-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline-offset: 2px;
+}

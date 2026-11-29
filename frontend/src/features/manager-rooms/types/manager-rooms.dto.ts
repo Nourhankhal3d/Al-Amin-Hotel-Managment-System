@@ -42,6 +42,7 @@ export interface RoomDto {
   room_type_name?: string;
   price_per_night?: number;
   current_guest_name?: string | null;
+  inspected?: boolean;
 }
 
 export interface ManagerListMeta {

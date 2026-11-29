@@ -37,6 +37,24 @@ async function createCleaningTask({ room_id, priority, cleaner_name, notes, staf
     finished_at: null,
   });
 
+  // Ensure room reflects cleaning status
+  if (room.status !== 'cleaning' && room.status !== 'occupied') {
+    await Room.updateOne({ _id: room._id }, { $set: { status: 'cleaning', inspected: false } });
+    try {
+      const { RoomStatusHistory } = require('../../db/models');
+      await RoomStatusHistory.create({
+        room_id: room._id,
+        shift_id: shiftId,
+        staff_id: staff._id,
+        status: 'cleaning',
+        notes: cleanedNotes || 'تم إنشاء مهمة تنظيف',
+        changed_at: now || new Date(),
+      });
+    } catch {
+      // Non-blocking history
+    }
+  }
+
   await audit({
     action: 'CLEANING_CREATED',
     actorStaffId: staff._id,
@@ -151,6 +169,42 @@ async function updateCleaningTask({ taskId, cleaner_name, priority, notes, statu
 
   if (res.modifiedCount !== 1) {
     throw E.conflict('Task is already done');
+  }
+
+  // When cleaning task is completed, transition room from cleaning (DIRTY) to available (CLEAN - pending manager inspection)
+  if (updates.status === 'done') {
+    try {
+      const remainingPending = await CleaningTask.countDocuments({
+        room_id: task.room_id,
+        status: 'pending',
+        _id: { $ne: task._id },
+      });
+
+      if (remainingPending === 0) {
+        const room = await Room.findById(task.room_id);
+        if (room && (room.status === 'cleaning' || room.status === 'dirty')) {
+          room.status = 'available';
+          room.inspected = false;
+          await room.save();
+
+          try {
+            const { RoomStatusHistory } = require('../../db/models');
+            await RoomStatusHistory.create({
+              room_id: room._id,
+              shift_id: shift ? shift._id : null,
+              staff_id: staff._id,
+              status: 'available',
+              notes: 'تنظيف الغرفة - مكتمل (نظيفة بانتظار التفتيش)',
+              changed_at: now || new Date(),
+            });
+          } catch {
+            // Non-blocking history log
+          }
+        }
+      }
+    } catch (err) {
+      console.error('Failed to sync room status on cleaning completion:', err);
+    }
   }
 
   await audit({

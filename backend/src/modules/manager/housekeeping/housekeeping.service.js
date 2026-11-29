@@ -189,6 +189,23 @@ async function createHousekeepingTask({ room_id, cleaner_name, assigned_to_staff
     assigned_at: new Date(),
   });
 
+  // Ensure room reflects cleaning status
+  if (room.status !== 'cleaning' && room.status !== 'occupied') {
+    await Room.updateOne({ _id: room._id }, { $set: { status: 'cleaning', inspected: false } });
+    try {
+      const { RoomStatusHistory } = require('../../../db/models');
+      await RoomStatusHistory.create({
+        room_id: room._id,
+        staff_id: actorStaff?._id || null,
+        status: 'cleaning',
+        notes: `تم إنشاء مهمة تنظيف بواسطة الإدارة (${dbPriority})`,
+        changed_at: new Date(),
+      });
+    } catch {
+      // Non-blocking history
+    }
+  }
+
   await audit({
     action: 'CLEANING_CREATED',
     actorStaffId: actorStaff?._id,

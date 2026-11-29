@@ -106,6 +106,18 @@
   font-size: var(--font-size-sm);
 }
 
+.room-type-card__tax-pill {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+}
+
 .room-type-card__amenities {
   display: flex;
   flex-wrap: wrap;
