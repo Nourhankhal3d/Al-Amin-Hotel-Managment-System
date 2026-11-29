@@ -270,6 +270,18 @@ async function seed() {
       role: 'manager',
       active: true,
     },
+    {
+      username: 'submanager1',
+      name: 'خالد المدير الفرعي',
+      name_search: 'خالد المدير الفرعي',
+      email: 'submanager1@alamin.com',
+      phone: '+201002345678',
+      department: 'الإدارة الفرعية',
+      password_hash: devPasswordHash,
+      default_shift_type: null,
+      role: 'submanager',
+      active: true,
+    },
   ];
 
   const createdStaff = await Staff.insertMany(staffData);

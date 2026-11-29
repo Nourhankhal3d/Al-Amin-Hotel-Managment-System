@@ -235,7 +235,7 @@ async function generateConsultantResponse({
 }) {
   const apiKey = process.env.GEMINI_API_KEY || '';
   const primaryModel = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
-  const modelsToTry = [primaryModel, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'].filter((v, i, a) => a.indexOf(v) === i);
+  const modelsToTry = [primaryModel, 'gemini-flash-lite-latest'].filter((v, i, a) => a.indexOf(v) === i);
 
   if (!apiKey || apiKey.trim() === '') {
     throw new Error('Gemini API key is not configured');
