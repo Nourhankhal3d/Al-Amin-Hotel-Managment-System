@@ -52,14 +52,6 @@ export function RoomTypeCard({ roomType, onManage }: RoomTypeCardProps) {
         <span className="room-type-card__base">{t('basePriceLine')
           .replace('{price}', formatCurrency(roomType.base_price, language))
           .replace('{capacity}', formatNumber(roomType.capacity, language))}</span>
-        <div
-          className="room-type-card__tax-pill"
-          title={language === 'ar' ? '12% خدمة + 1% محليات + 2% سياحة + 14% قيمة مضافة' : '12% Service + 1% Municipal + 2% Tourism + 14% VAT'}
-        >
-          {language === 'ar'
-            ? `شامل الضرائب والخدمة (+31.2%): ${formatCurrency(Math.round(roomType.base_price * 1.311968), language)}`
-            : `Gross Incl. Taxes (+31.2%): ${formatCurrency(Math.round(roomType.base_price * 1.311968), language)}`}
-        </div>
       </div>
 
       {roomType.amenities.length > 0 ? (

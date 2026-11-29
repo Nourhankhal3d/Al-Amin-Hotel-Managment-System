@@ -21,7 +21,6 @@ import { useToast } from '../../../components/ui/ToastContext';
 import { useLanguage } from '../../../core/i18n/useLanguage';
 import { formatNumber } from '../../../utils/format';
 import { formatDate } from '../../../utils/date';
-import { calculateEgyptianTaxes } from '../../../utils/egyptianTax';
 import { useDailyClosingActions } from '../hooks/useDailyClosingActions';
 import type { DailyClosingCurrentDto } from '../types/manager-finance.dto';
 import './DailyClosingDrawer.css';
@@ -33,7 +32,7 @@ export interface DailyClosingDrawerProps {
   onClosedSuccessfully?: () => void;
 }
 
-type AuditStage = 1 | 2 | 3 | 4 | 5;
+type AuditStage = 1 | 2 | 3 | 4;
 
 export function DailyClosingDrawer({
   dailyClosing,
@@ -55,10 +54,6 @@ export function DailyClosingDrawer({
     !blockers?.pending_approvals &&
     !blockers?.unreviewed_reports &&
     !blockers?.active_shifts;
-
-  // Calculate live Room & Tax projection using Egyptian Cascading Tax Engine
-  const baseSimulatedRevenue = Math.max(1000, Math.round((dailyClosing?.gross_revenue ?? 2500) * 0.75));
-  const taxSimulation = calculateEgyptianTaxes(baseSimulatedRevenue);
 
   const handleCloseDay = async () => {
     try {
@@ -102,8 +97,7 @@ export function DailyClosingDrawer({
     { num: 1 as AuditStage, labelAr: 'فحص الجاهزية', labelEn: 'Pre-Audit' },
     { num: 2 as AuditStage, labelAr: 'مطابقة الخزينة', labelEn: 'Cashier Drops' },
     { num: 3 as AuditStage, labelAr: 'ميزان الدفاتر', labelEn: 'Three Ledgers' },
-    { num: 4 as AuditStage, labelAr: 'ترحيل الضرائب', labelEn: 'Room & Tax' },
-    { num: 5 as AuditStage, labelAr: 'ترحيل التاريخ', labelEn: 'Roll Date' },
+    { num: 4 as AuditStage, labelAr: 'ترحيل التاريخ', labelEn: 'Roll Date' },
   ];
 
   return (
@@ -335,55 +329,12 @@ export function DailyClosingDrawer({
               </div>
             )}
 
-            {/* STAGE 4: Automated Room & Tax Post Simulation */}
+            {/* STAGE 4: Business Date Rollover & DOR Pack */}
             {stage === 4 && (
               <div className="night-audit-stage-card">
                 <div className="night-audit-stage-card__header">
                   <h4 className="night-audit-stage-card__title">
-                    {isAr ? 'المرحلة 4: محاكاة ترحيل رسوم الإقامة والضرائب المصرية' : 'Stage 4: Room & Cascading Tax Post'}
-                  </h4>
-                  <Receipt size={20} color="#c5a880" />
-                </div>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-text-secondary, #94a3b8)' }}>
-                  {isAr
-                    ? 'سيتم ترحيل رسوم الإقامة لجميع النزلاء المقيمين تلقائياً مع احتساب الضريبة المتتالية طبقاً لمصلحة الضرائب المصرية:'
-                    : 'System will post room charges & statutory Egyptian cascading taxes to all in-house guest folios:'}
-                </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 4 }}>
-                    <span>{isAr ? 'سعر الغرفة الأساسي المحتسب:' : 'Base Room Revenue:'}</span>
-                    <strong>{formatNumber(taxSimulation.baseRate, language)} ج.م</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 4 }}>
-                    <span>{isAr ? 'خدمة الغرف (12% Service Charge):' : 'Service Charge (12%):'}</span>
-                    <strong>+{formatNumber(taxSimulation.serviceCharge, language)} ج.م</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 4 }}>
-                    <span>{isAr ? 'رسم المحليات (1% Municipal Tax):' : 'Municipal Tax (1%):'}</span>
-                    <strong>+{formatNumber(taxSimulation.municipalTax, language)} ج.م</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 4 }}>
-                    <span>{isAr ? 'صندوق دعم السياحة (2% Tourism Fund):' : 'Tourism Fund (2%):'}</span>
-                    <strong>+{formatNumber(taxSimulation.tourismFund, language)} ج.م</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 4 }}>
-                    <span>{isAr ? 'ضريبة القيمة المضافة (14% VAT):' : 'Value Added Tax (14% VAT):'}</span>
-                    <strong>+{formatNumber(taxSimulation.vat, language)} ج.م</strong>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 6, fontSize: '0.95rem', color: '#c5a880' }}>
-                    <strong>{isAr ? 'إجمالي الترحيل بالضرائب (Gross Post):' : 'Total Simulated Post Batch:'}</strong>
-                    <strong>{formatNumber(taxSimulation.grossTotal, language)} ج.م</strong>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STAGE 5: Business Date Rollover & DOR Pack */}
-            {stage === 5 && (
-              <div className="night-audit-stage-card">
-                <div className="night-audit-stage-card__header">
-                  <h4 className="night-audit-stage-card__title">
-                    {isAr ? 'المرحلة 5: إغلاق اليوم وترحيل تاريخ الأعمال الفندقي' : 'Stage 5: Business Date Roll & Audit Pack'}
+                    {isAr ? 'المرحلة 4: إغلاق اليوم وترحيل تاريخ الأعمال الفندقي' : 'Stage 4: Business Date Roll & Audit Pack'}
                   </h4>
                   <Building size={20} color="#10b981" />
                 </div>

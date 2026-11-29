@@ -268,8 +268,8 @@ async function generateConsultantResponse({
   lang = 'ar',
 }) {
   const apiKey = process.env.GEMINI_API_KEY;
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const modelsToTry = [primaryModel, 'gemini-3.5-flash'].filter((v, i, a) => a.indexOf(v) === i);
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const modelsToTry = [primaryModel, 'gemini-2.5-flash', 'gemini-3.8-flash'].filter((v, i, a) => a.indexOf(v) === i);
 
   if (!apiKey || apiKey.trim() === '') {
     // Grounded deterministic response when no Gemini API key is configured
@@ -278,17 +278,30 @@ async function generateConsultantResponse({
 
   const payload = buildGeminiPayload(GEMINI_SYSTEM_INSTRUCTION, contextData, conversationHistory, currentQuestion, lang);
 
+  // Check if using new auth key format
+  const isAuthKey = apiKey.startsWith('AQ.');
+
   for (const model of modelsToTry) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = isAuthKey
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s bound for thorough analytical replies
 
     try {
+      const headers = {
+        'Content-Type': 'application/json',
+      };
+
+      // New auth keys use header authentication
+      if (isAuthKey) {
+        headers['x-goog-api-key'] = apiKey;
+      }
+
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
