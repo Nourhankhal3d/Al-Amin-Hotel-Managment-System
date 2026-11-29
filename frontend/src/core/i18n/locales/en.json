@@ -72,7 +72,8 @@
     "shiftReport": "Shift report",
     "profile": "Profile",
     "settings": "Settings",
-    "guestSurveys": "Guest surveys"
+        "guestSurveys": "Guest surveys",
+    "chatbot": "AI Assistant"
   },
   "dashboard": {
     "heroEyebrow": "GOOD MORNING",
@@ -1326,7 +1327,74 @@
       "soon": "Changing the password will be available through the server"
     }
   },
-  "guestSurveys": {
+    "chatbot": {
+    "eyebrow": "Shift assistance",
+    "title": "Smart reception assistant",
+    "description": "Quick answers and operational guidance for daily front-desk tasks, based on the real hotel data.",
+    "newChat": "New chat",
+    "export": "Export",
+    "exportLabels": {
+      "user": "Me",
+      "assistant": "Assistant",
+      "error": "Error"
+    },
+    "stats": {
+      "label": "Shift summary",
+      "available": "Available rooms",
+      "occupied": "Occupied rooms",
+      "cleaning": "Cleaning requests",
+      "maintenance": "Maintenance requests",
+      "payments": "Payments today",
+      "departures": "Departures today",
+      "arrivals": "Arrivals today"
+    },
+    "tips": {
+      "title": "Quick suggestions",
+      "subtitle": "Suggested operational alerts for this shift",
+      "count": "{count} suggestions",
+      "empty": "No alerts right now.",
+      "available": "Rooms ready for check-in: {count}",
+      "cleaning": "Cleaning requests waiting: {count}",
+      "maintenance": "Open maintenance issues: {count}",
+      "departures": "Expected departures today: {count}",
+      "arrivals": "Expected arrivals today: {count}"
+    },
+    "questions": {
+      "ready": "Which rooms are ready for new guests?",
+      "occupied": "Which rooms are occupied now?",
+      "cleaning": "Which rooms need cleaning?",
+      "maintenance": "Which rooms are under maintenance?",
+      "maintenanceOpen": "What are the open maintenance issues?",
+      "departures": "Who is departing today?",
+      "arrivals": "Who is arriving today?",
+      "revenue": "What is today's revenue?",
+      "surveys": "Summarize the guest surveys from the last 24 hours"
+    },
+    "side": {
+      "title": "Recent conversations",
+      "subtitle": "Operational help during today's shift",
+      "mine": "Your latest questions",
+      "noQuestions": "You haven't asked anything yet.",
+            "today": "Today's suggestions",
+      "saved": "Your saved conversations",
+      "noSaved": "No saved conversations yet.",
+      "questionsCount": "{count} questions"
+    },
+    "chat": {
+      "title": "Reception assistant",
+      "ready": "Ready to help during your shift",
+      "empty": "Type your question or pick one of the suggested questions.",
+      "thinking": "Thinking...",
+      "placeholder": "Type your question or ask for operational help...",
+      "send": "Send"
+    },
+    "errors": {
+      "rateLimit": "Too many questions in a short time. Wait a minute and try again.",
+      "unavailable": "The AI assistant is not available right now. Try again shortly.",
+      "generic": "Something unexpected happened. Please try again.",
+      "noAnswer": "I couldn't get an answer."
+    }
+  },"guestSurveys": {
     "eyebrow": "Guest experience",
     "title": "Guest satisfaction survey",
     "description": "Record the guest's impression at check-out to help improve the service.",

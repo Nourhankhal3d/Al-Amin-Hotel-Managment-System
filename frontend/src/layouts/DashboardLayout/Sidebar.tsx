@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, BedDouble, FileText, LayoutGrid, LogOut, NotebookText, Settings, Sparkles, User, Wallet, Wrench } from 'lucide-react';
+import { ArrowLeftRight, BedDouble, FileText, LayoutGrid, LogOut, MessageCircle, NotebookText, Settings, Sparkles, User, Wallet, Wrench } from 'lucide-react';
 
 import { Logo } from '../../components/common/Logo';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -23,6 +23,7 @@ const items = [
   { labelKey: 'nav.shiftHandover', path: ROUTES.shiftHandover, icon: ArrowLeftRight },
   { labelKey: 'nav.shiftReport', path: ROUTES.shiftReport, icon: FileText },
   { labelKey: 'nav.guestSurveys', path: ROUTES.guestSurveys, icon: NotebookText },
+  { labelKey: 'nav.chatbot', path: ROUTES.chatbot, icon: MessageCircle },
   { labelKey: 'nav.profile', path: ROUTES.profile, icon: User },
   { labelKey: 'nav.settings', path: ROUTES.settings, icon: Settings },
 ] as const;
