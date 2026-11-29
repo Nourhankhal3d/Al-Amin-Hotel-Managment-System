@@ -85,6 +85,10 @@ export interface ShiftSummary {
   cleaning_tasks: CleaningTask[];
   maintenance_issues: MaintenanceIssue[];
   pending: PendingItems;
+  /** Payments on stays checked in during this shift (same split as the handover PDF). Optional until the backend sends it. */
+  revenue?: PaymentTotals;
+  /** "Debts" (المديونية): payments on stays checked in during earlier shifts. Optional until the backend sends it. */
+  collections_total?: number;
 }
 
 export interface HandoverRequest {

@@ -72,8 +72,9 @@ export function AddPaymentDrawer({ open, language, onClose }: AddPaymentDrawerPr
     queryFn: getRooms,
   });
 
-  // Sort: occupied and reserved rooms first, then by room number
-  const sortedRooms = [...rooms].sort((a, b) => {
+  // Sort: occupied and reserved rooms first, then by room number.
+  // Rooms under renovation and storage rooms have no guests, so they are not offered.
+  const sortedRooms = rooms.filter((r) => r.status !== 'under_renovation' && r.status !== 'storage').sort((a, b) => {
     const activeA = a.status === 'occupied' || a.status === 'reserved' ? 0 : 1;
     const activeB = b.status === 'occupied' || b.status === 'reserved' ? 0 : 1;
     if (activeA !== activeB) return activeA - activeB;

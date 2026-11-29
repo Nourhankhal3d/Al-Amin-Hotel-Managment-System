@@ -239,6 +239,9 @@ export function ShiftHandoverPage() {
     );
   }
 
+  // Revenue (stays checked in this shift) when the backend sends the split, otherwise all payments as before
+  const revenue = summary.revenue ?? summary.payments;
+
   const pendingRows: Tile[] = [
     { key: 'cleaning', label: t('handoverPage.pending.cleaning'), value: summary.pending.cleaning_tasks.length, icon: Sparkles },
     { key: 'maintenance', label: t('handoverPage.pending.maintenance'), value: summary.pending.maintenance_issues.length, icon: Wrench },
@@ -361,12 +364,20 @@ export function ShiftHandoverPage() {
             <Wallet aria-hidden="true" />
           </div>
           <span className="shift-handover__finance-label">{t('handoverPage.finance.total')}</span>
-          <strong className="shift-handover__finance-total">{formatAmount(summary.payments.total, language)}</strong>
+          <strong className="shift-handover__finance-total">{formatAmount(revenue.total, language)}</strong>
           <div className="shift-handover__finance-breakdown">
-            <div><span>{t('handoverPage.finance.cash')}</span><strong>{formatAmount(summary.payments.cash, language)}</strong></div>
-            <div><span>{t('handoverPage.finance.instapay')}</span><strong>{formatAmount(summary.payments.instapay, language)}</strong></div>
-            <div><span>{t('handoverPage.finance.vodafone')}</span><strong>{formatAmount(summary.payments.vodafone_cash, language)}</strong></div>
+            <div><span>{t('handoverPage.finance.cash')}</span><strong>{formatAmount(revenue.cash, language)}</strong></div>
+            <div><span>{t('handoverPage.finance.instapay')}</span><strong>{formatAmount(revenue.instapay, language)}</strong></div>
+            <div><span>{t('handoverPage.finance.vodafone')}</span><strong>{formatAmount(revenue.vodafone_cash, language)}</strong></div>
           </div>
+          {summary.collections_total !== undefined && (
+            <div className="shift-handover__finance-breakdown shift-handover__finance-debts">
+              <div title={t('handoverPage.finance.debtsHint')}>
+                <span>{t('handoverPage.finance.debts')}</span>
+                <strong>{formatAmount(summary.collections_total, language)}</strong>
+              </div>
+            </div>
+          )}
         </section>
       </div>
 

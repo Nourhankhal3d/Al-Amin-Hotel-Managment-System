@@ -1,5 +1,17 @@
 export type RoomType = 'standard' | 'vip';
-export type RoomStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'maintenance';
+export type RoomStatus =
+  | 'available'
+  | 'occupied'
+  | 'reserved'
+  | 'cleaning'
+  | 'maintenance'
+  /** Out of service while the room is being renovated: shown faded, cannot be booked */
+  | 'under_renovation'
+  /** A storage room, not a guest room: shown faded, no type or capacity */
+  | 'storage';
+
+/** Rooms that are not in service for guests */
+export const OUT_OF_SERVICE_STATUSES: readonly RoomStatus[] = ['under_renovation', 'storage'];
 export type RoomFloor = 1 | 2 | 3;
 export type RoomAvailability = 'all' | 'available' | 'unavailable';
 
@@ -13,7 +25,10 @@ export interface RoomLogEntry {
 export interface Room {
   id: string;
   number: string;
-  type: RoomType; // TODO: confirm with backend
+  /** null for a storage room (not a guest room) */
+  type: RoomType | null;
+  /** How many guests the room takes (2 = double, 3 = triple, 4 = quad); null when not decided yet or for storage */
+  capacity: number | null;
   status: RoomStatus; // TODO: confirm with backend
   floor: RoomFloor; // TODO: confirm with backend
   view: 'nile' | 'garden' | 'city'; // TODO: confirm with backend

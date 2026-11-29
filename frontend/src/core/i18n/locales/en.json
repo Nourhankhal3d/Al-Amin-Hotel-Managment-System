@@ -209,7 +209,9 @@
         "reserved": "Reserved",
         "occupied": "Occupied",
         "cleaning": "Cleaning",
-        "maintenance": "Maintenance"
+        "maintenance": "Maintenance",
+        "under_renovation": "Under renovation",
+        "storage": "Storage"
       },
       "floor": {
         "1": "First",
@@ -226,7 +228,9 @@
       "occupied": "Occupied",
       "reserved": "Reserved",
       "cleaning": "Cleaning",
-      "maintenance": "Maintenance"
+      "maintenance": "Maintenance",
+      "under_renovation": "Under renovation",
+      "storage": "Storage"
     },
     "type": {
       "standard": "Standard",
@@ -454,12 +458,22 @@
     "gridTitle": "All hotel rooms",
     "gridSubtitle": "{count} rooms in one grid · click to update live",
     "card": {
-      "room": "Room"
+      "room": "Room",
+      "outOfService": "Out of service"
     },
     "floorHeading": {
       "1": "First floor",
       "2": "Second floor",
       "3": "Third floor"
+    },
+    "capacity": {
+      "label": "Capacity",
+      "1": "Single",
+      "2": "Double",
+      "3": "Triple",
+      "4": "Quad",
+      "guests": "{count} guests",
+      "notSet": "Not set yet"
     }
   },
   "save": "Save Changes",
@@ -1037,7 +1051,9 @@
       "total": "Total revenue",
       "cash": "Cash",
       "instapay": "InstaPay",
-      "vodafone": "Vodafone Cash"
+      "vodafone": "Vodafone Cash",
+      "debts": "Total debts collected",
+      "debtsHint": "Payments on stays from earlier shifts"
     },
     "timeline": {
       "title": "Shift timeline",

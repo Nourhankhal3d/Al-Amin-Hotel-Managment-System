@@ -44,6 +44,10 @@ export function RoomDetailsDrawer({
   if (!room) return null;
 
   const currentStatus = draftStatus ?? room.status;
+  // e.g. "Triple · 3 guests"; storage rooms have no capacity, renovation rooms may not have one yet
+  const capacityText = room.capacity
+    ? `${t(`rooms.capacity.${room.capacity}`)} · ${t('rooms.capacity.guests').replace('{count}', formatNumber(room.capacity, language))}`
+    : room.status === 'storage' ? '—' : t('rooms.capacity.notSet');
   const allowedStatuses = ROOM_STATUS_TRANSITIONS[room.status];
   const changed = currentStatus !== room.status;
   // The current status is always listed first so the select can show it,
@@ -93,7 +97,7 @@ export function RoomDetailsDrawer({
           <BedDouble aria-hidden="true" />
         </span>
         <div>
-          <strong>{t(`rooms.type.${room.type}`)}</strong>
+          <strong>{room.type ? t(`rooms.type.${room.type}`) : t('rooms.status.storage')}</strong>
           <span>{viewDescription}</span>
         </div>
         <RoomStatusBadge status={currentStatus} language={language} />
@@ -143,7 +147,11 @@ export function RoomDetailsDrawer({
       >
         <div>
           <span>{t('rooms.table.roomType')}</span>
-          <strong>{t(`rooms.type.${room.type}`)}</strong>
+          <strong>{room.type ? t(`rooms.type.${room.type}`) : t('rooms.status.storage')}</strong>
+        </div>
+        <div>
+          <span>{t('rooms.capacity.label')}</span>
+          <strong>{capacityText}</strong>
         </div>
         <div>
           <span>{t('rooms.drawer.lastUpdated')}</span>
