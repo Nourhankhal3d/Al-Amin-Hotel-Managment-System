@@ -16,6 +16,111 @@ interface ChatPanelProps {
   onSend: (question: string) => void;
 }
 
+/** Detects if a text string contains Arabic characters */
+function isArabic(text: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
+}
+
+/** Safely parses bold (**...**) and italic (*...*) without dangerouslySetInnerHTML */
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const regex = /(\*\*.*?\*\*|\*.*?\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {
+      parts.push(<strong key={match.index}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('*') && token.endsWith('*') && token.length >= 2) {
+      parts.push(<em key={match.index}>{token.slice(1, -1)}</em>);
+    } else {
+      parts.push(token);
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : [text];
+}
+
+/** Safely formats Markdown blocks (headings, lists, dividers, paragraphs) into React elements */
+function renderFormattedContent(content: string): React.ReactNode {
+  if (!content) return null;
+  const lines = content.split('\n');
+  const elements: React.ReactNode[] = [];
+  let currentList: React.ReactNode[] = [];
+
+  function flushList() {
+    if (currentList.length > 0) {
+      elements.push(
+        <ul key={`ul-${elements.length}`} className="ai-chat__list">
+          {currentList}
+        </ul>
+      );
+      currentList = [];
+    }
+  }
+
+  lines.forEach((rawLine, index) => {
+    const line = rawLine.trim();
+
+    if (!line) {
+      flushList();
+      return;
+    }
+
+    // Horizontal rules (--- or ***)
+    if (/^[-*_]{3,}$/.test(line)) {
+      flushList();
+      elements.push(<hr key={`hr-${index}`} className="ai-chat__divider" />);
+      return;
+    }
+
+    // Headings (###, ##, #)
+    if (/^#{1,6}\s+/.test(line)) {
+      flushList();
+      const headingText = line.replace(/^#{1,6}\s+/, '');
+      elements.push(
+        <h4 key={`h-${index}`} className="ai-chat__heading">
+          {renderInlineMarkdown(headingText)}
+        </h4>
+      );
+      return;
+    }
+
+    // List items (*, -, •, or 1.)
+    const bulletMatch = line.match(/^([*\-•]|\d+\.)\s+(.+)$/);
+    if (bulletMatch) {
+      const itemText = bulletMatch[2];
+      currentList.push(
+        <li key={`li-${index}`} className="ai-chat__list-item">
+          {renderInlineMarkdown(itemText)}
+        </li>
+      );
+      return;
+    }
+
+    // Regular paragraph
+    flushList();
+    elements.push(
+      <p key={`p-${index}`} className="ai-chat__paragraph">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+  });
+
+  flushList();
+
+  return elements;
+}
+
 export function ChatPanel({ messages, pendingQuestion, isLoading, onSend }: ChatPanelProps) {
   const { language, t: translate } = useLanguage();
   const t = useCallback((key: string) => translate(`${ASSISTANT_I18N}.${key}`), [translate]);
@@ -79,24 +184,33 @@ export function ChatPanel({ messages, pendingQuestion, isLoading, onSend }: Chat
                 {dayLabel(firstAt, t, language)} · {formatClock(new Date(firstAt), language)}
               </span>
             )}
-            {messages.map((message) => (message.role === 'USER' ? (
-              <div key={message.id} className="ai-chat__bubble">
-                <p>{message.content}</p>
-                <time dateTime={message.createdAt}>{formatClock(new Date(message.createdAt), language)}</time>
-              </div>
-            ) : (
-              <article key={message.id} className="ai-chat__answer">
-                <h3><Search aria-hidden="true" />{t('chatTitle')}</h3>
-                <p>{message.content}</p>
-                <time dateTime={message.createdAt}>{formatClock(new Date(message.createdAt), language)}</time>
-              </article>
-            )))}
+            {messages.map((message) => {
+              const msgIsAr = isArabic(message.content);
+              return message.role === 'USER' ? (
+                <div key={message.id} className="ai-chat__bubble" dir={msgIsAr ? 'rtl' : 'ltr'}>
+                  <div className="ai-chat__bubble-content">
+                    {renderFormattedContent(message.content)}
+                  </div>
+                  <time dateTime={message.createdAt}>{formatClock(new Date(message.createdAt), language)}</time>
+                </div>
+              ) : (
+                <article key={message.id} className="ai-chat__answer" dir={msgIsAr ? 'rtl' : 'ltr'}>
+                  <h3><Search aria-hidden="true" />{t('chatTitle')}</h3>
+                  <div className="ai-chat__answer-content">
+                    {renderFormattedContent(message.content)}
+                  </div>
+                  <time dateTime={message.createdAt}>{formatClock(new Date(message.createdAt), language)}</time>
+                </article>
+              );
+            })}
             {isSending && (
               <>
-                <div className="ai-chat__bubble">
-                  <p>{pendingQuestion}</p>
+                <div className="ai-chat__bubble" dir={pendingQuestion && isArabic(pendingQuestion) ? 'rtl' : 'ltr'}>
+                  <div className="ai-chat__bubble-content">
+                    {renderFormattedContent(pendingQuestion)}
+                  </div>
                 </div>
-                <article className="ai-chat__answer ai-chat__answer--typing">
+                <article className="ai-chat__answer ai-chat__answer--typing" dir={language === 'ar' ? 'rtl' : 'ltr'}>
                   <h3><Search aria-hidden="true" />{t('chatTitle')}</h3>
                   <p className="ai-chat__typing">
                     <span className="ai-chat__dots" aria-hidden="true"><span /><span /><span /></span>

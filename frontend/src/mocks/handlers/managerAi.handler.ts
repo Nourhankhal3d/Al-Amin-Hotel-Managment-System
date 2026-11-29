@@ -1,4 +1,4 @@
-import { http, HttpResponse, delay } from 'msw';
+import { http, HttpResponse, delay, passthrough } from 'msw';
 
 // Mock for the manager's AI pages: smart recommendations and the AI assistant (chat).
 // Not in the API contract yet: same names as the proposal in features/manager-ai-*/types.
@@ -10,15 +10,7 @@ type Lang = 'ar' | 'en';
 type Text = Record<Lang, string>;
 const langOf = (request: Request): Lang => (new URL(request.url).searchParams.get('lang') === 'en' ? 'en' : 'ar');
 
-// ---------------- Demo snapshot (the numbers the AI "reads") ----------------
-const SNAPSHOT = {
-  occupied_rooms: 29,
-  available_rooms: 7,
-  maintenance_requests: 2,
-  cleaning_requests: 3,
-  revenue_today: 26800,
-  guest_satisfaction: 4.7,
-};
+// (SNAPSHOT removed as assistant endpoints now passthrough to live backend)
 
 function errorResponse(code: string, message: string, status: number, field?: string) {
   return HttpResponse.json({ error: { code, message, ...(field ? { details: { field } } : {}) } }, { status });
@@ -162,119 +154,7 @@ const listResponse = (lang: Lang) => HttpResponse.json({
   meta: { generated_at: recommendations[0]?.generated_at ?? null },
 });
 
-// ---------------- Assistant ----------------
-interface MockMessage { message_id: string; role: 'USER' | 'ASSISTANT'; content: string | Text; created_at: string }
-interface MockConversation { conversation_id: string; title: string | Text; updated_at: string; messages: MockMessage[] }
-
-const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const textIn = (value: string | Text, lang: Lang) => (typeof value === 'string' ? value : value[lang]);
-
-const ANSWERS: Record<string, Text> = {
-  summary: {
-    ar: 'إليك ملخصًا سريعًا لعمليات الفندق اليوم:\nتم إنهاء جميع عمليات تسليم الورديات بنجاح.\nيوجد طلبا صيانة مفتوحان.\nتوجد ثلاث غرف بانتظار التنظيف.\nنسبة الإشغال الحالية ٨٢٪.\nمتوسط تقييم النزلاء ٤٫٧ من ٥.\nإجمالي الإيرادات أعلى من أمس بنسبة ٨٪.',
-    en: 'Here is a quick summary of today’s hotel operations:\nAll shift handovers were completed.\nThere are 2 open maintenance requests.\n3 rooms are waiting for cleaning.\nCurrent occupancy is 82%.\nAverage guest rating is 4.7 out of 5.\nRevenue is 8% higher than yesterday.',
-  },
-  revenue: {
-    ar: 'إيرادات اليوم حتى الآن ٢٦٬٨٠٠ ج.م، أعلى من أمس بنسبة ٨٪.\nالنقدي ١٤٬٢٠٠ ج.م، وإنستاباي ٨٬٤٠٠ ج.م، وفودافون كاش ٤٬٢٠٠ ج.م.\nأنصح بمراجعة أسعار الغرف المزدوجة لأن الإشغال مرتفع.',
-    en: 'Today’s revenue so far is EGP 26,800, 8% above yesterday.\nCash EGP 14,200, InstaPay EGP 8,400, Vodafone Cash EGP 4,200.\nWith occupancy this high, I suggest reviewing the price of double rooms.',
-  },
-  shifts: {
-    ar: 'ورديات اليوم:\nالوردية الصباحية سُلّمت في موعدها دون ملاحظات.\nالوردية المسائية تعمل الآن بثلاثة موظفين استقبال.\nلا توجد مبالغ غير مطابقة في تقارير التسليم.',
-    en: 'Today’s shifts:\nThe morning shift was handed over on time with no notes.\nThe evening shift is running with 3 receptionists.\nNo cash differences in the handover reports.',
-  },
-  maintenance: {
-    ar: 'يوجد طلبا صيانة مفتوحان:\nغرفة ٢٠٧: تكييف لا يبرد (عاجل، فيه نزيل).\nغرفة ١١٢: تسريب بسيط في الحمام.\nأنصح بالبدء بغرفة ٢٠٧، وجدولة فحص وقائي لتكييف الطابق الثاني لتكرار البلاغات.',
-    en: 'There are 2 open maintenance requests:\nRoom 207: AC not cooling (urgent, guest in the room).\nRoom 112: small leak in the bathroom.\nStart with room 207, and plan a preventive AC check on the 2nd floor since the reports keep coming back.',
-  },
-  cleaning: {
-    ar: 'نعم، توجد ثلاث غرف بانتظار التنظيف: ٢٠٧ و٣٠٥ و٢١١.\nغرفة ٣٠٥ أولويتها عاجلة لأن عليها وصول خلال ساعتين.\nمتوسط الانتظار الحالي ٤٢ دقيقة.',
-    en: 'Yes, 3 rooms are waiting for cleaning: 207, 305 and 211.\nRoom 305 is urgent because a guest arrives in two hours.\nCurrent average wait is 42 minutes.',
-  },
-  vacant: {
-    ar: 'يوجد ٧ غرف متاحة الآن: ٤ غرف مفردة و٢ مزدوجة وجناح واحد.\nنسبة الإشغال ٨٢٪.',
-    en: 'There are 7 available rooms now: 4 single, 2 double and 1 suite.\nOccupancy is 82%.',
-  },
-  occupied: {
-    ar: 'عدد الغرف المشغولة الآن ٢٩ غرفة من أصل ٣٦، أي إشغال ٨٢٪.\nمنها ٥ مغادرات متوقعة اليوم.',
-    en: '29 of 36 rooms are occupied now, 82% occupancy.\n5 of them check out today.',
-  },
-  complaints: {
-    ar: 'أبرز شكاوى النزلاء في آخر الاستبيانات:\nضعف التكييف في الطابق الثاني (شكويان).\nانتظار طويل عند تسجيل الدخول (شكوى واحدة).\nصوت مرتفع من غرفة مجاورة (شكوى واحدة).\nمتوسط التقييم العام ما زال ممتازًا: ٤٫٧ من ٥.',
-    en: 'Top guest complaints in the latest surveys:\nWeak AC on the 2nd floor (2 complaints).\nLong wait at check-in (1 complaint).\nNoise from a nearby room (1 complaint).\nThe overall rating is still excellent: 4.7 out of 5.',
-  },
-  issues: {
-    ar: 'أهم المشاكل الحالية بالترتيب:\n١. تكييف غرفة ٢٠٧ لا يعمل وفيها نزيل.\n٢. ثلاث غرف بانتظار التنظيف قبل وصولات المساء.\n٣. ضغط على الاستقبال بين ٢ و٥ مساءً.\nراجع صفحة التوصيات الذكية لخطة مقترحة لكل مشكلة.',
-    en: 'Current top issues, in order:\n1. Room 207’s AC is down and a guest is in the room.\n2. 3 rooms still need cleaning before evening arrivals.\n3. Front-desk pressure between 2 and 5 PM.\nSee the smart recommendations page for a suggested plan for each.',
-  },
-  fallback: {
-    ar: 'أستطيع مساعدتك في أسئلة عن عمليات الفندق، مثل: الإشغال والغرف المتاحة، التنظيف، الصيانة، الإيرادات، الورديات، وشكاوى النزلاء.\nجرّب مثلًا: «أعطني ملخص اليوم».',
-    en: 'I can help with questions about hotel operations: occupancy and available rooms, cleaning, maintenance, revenue, shifts and guest complaints.\nTry for example: “Give me today’s summary”.',
-  },
-};
-
-const TOPICS: Array<[string, RegExp]> = [
-  ['complaints', /شكاو|شكوى|complain/i],
-  ['issues', /مشاكل|مشكلة|issue|problem/i],
-  ['revenue', /إيراد|ايراد|دخل|revenue|income/i],
-  ['shifts', /وردي|shift/i],
-  ['maintenance', /صيان|maintenance|repair/i],
-  ['cleaning', /تنظيف|نظاف|clean/i],
-  ['vacant', /فارغ|متاح|available|vacant|empty/i],
-  ['occupied', /مشغول|إشغال|اشغال|occupied|occupancy/i],
-  ['summary', /ملخص|summary|اليوم|today/i],
-];
-
-function answerFor(question: string, lang: Lang): string {
-  const topic = TOPICS.find(([, pattern]) => pattern.test(question))?.[0] ?? 'fallback';
-  return ANSWERS[topic][lang];
-}
-
-let messageId = 1;
-const newMessageId = () => `6719b4a1f2e8c90015aa${String(8000 + messageId++)}`;
-let conversationId = 1;
-const newConversationId = () => `6719b4a1f2e8c90015bb${String(9000 + conversationId++)}`;
-
-function seedConversation(title: Text, question: Text, topic: string, ago: number, extraQuestions = 0): MockConversation {
-  const messages: MockMessage[] = [
-    { message_id: newMessageId(), role: 'USER', content: question, created_at: minutesAgo(ago) },
-    { message_id: newMessageId(), role: 'ASSISTANT', content: ANSWERS[topic], created_at: minutesAgo(ago) },
-  ];
-  // Older questions earlier in the same conversation (counted in "today's questions")
-  for (let index = 0; index < extraQuestions; index += 1) {
-    messages.unshift(
-      { message_id: newMessageId(), role: 'USER', content: { ar: 'كم عدد الغرف المشغولة؟', en: 'How many rooms are occupied?' }, created_at: minutesAgo(ago + 10 + index * 5) },
-      { message_id: newMessageId(), role: 'ASSISTANT', content: ANSWERS.occupied, created_at: minutesAgo(ago + 10 + index * 5) },
-    );
-  }
-  messages.sort((a, b) => a.created_at.localeCompare(b.created_at));
-  return { conversation_id: newConversationId(), title, updated_at: minutesAgo(ago), messages };
-}
-
-const conversations: MockConversation[] = [
-  seedConversation({ ar: 'ملخص عمليات اليوم', en: 'Today’s operations summary' }, { ar: 'أعطني ملخص اليوم.', en: 'Give me today’s summary.' }, 'summary', 13, 3),
-  seedConversation({ ar: 'حالة الغرف والصيانة', en: 'Rooms and maintenance' }, { ar: 'هل توجد غرف تحتاج صيانة؟', en: 'Are there rooms that need maintenance?' }, 'maintenance', 35, 3),
-  seedConversation({ ar: 'مراجعة الإيرادات', en: 'Revenue review' }, { ar: 'ملخص إيرادات اليوم', en: 'Today’s revenue summary' }, 'revenue', 62, 2),
-];
-
-const questionCount = (conversation: MockConversation) => conversation.messages.filter((message) => message.role === 'USER').length;
-
-function summaryOf(conversation: MockConversation, lang: Lang) {
-  return {
-    conversation_id: conversation.conversation_id,
-    title: textIn(conversation.title, lang),
-    question_count: questionCount(conversation),
-    updated_at: conversation.updated_at,
-  };
-}
-
-function detailOf(conversation: MockConversation, lang: Lang) {
-  return {
-    ...summaryOf(conversation, lang),
-    messages: conversation.messages.map((message) => ({ ...message, content: textIn(message.content, lang) })),
-  };
-}
-
-const QUESTION_MAX = 500;
+// ---------------- Assistant mock data removed; requests now passthrough to live backend ----------------
 
 export const managerAiHandlers = [
   // ---- Recommendations ----
@@ -305,52 +185,10 @@ export const managerAiHandlers = [
     return HttpResponse.json({ data: toApi(found, langOf(request)) });
   }),
 
-  // ---- Assistant ----
-  http.get(`${API}/overview`, () => HttpResponse.json({ data: SNAPSHOT })),
-
-  http.get(`${API}/conversations`, ({ request }) => {
-    const lang = langOf(request);
-    const data = [...conversations]
-      .filter((conversation) => conversation.messages.length > 0)
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-      .map((conversation) => summaryOf(conversation, lang));
-    return HttpResponse.json({ data, meta: { page: 1, limit: data.length, total: data.length, total_pages: 1 } });
-  }),
-
-  http.get(`${API}/conversations/:id`, ({ params, request }) => {
-    const found = conversations.find((conversation) => conversation.conversation_id === params.id);
-    if (!found) return errorResponse('NOT_FOUND', 'Conversation not found', 404);
-    return HttpResponse.json({ data: detailOf(found, langOf(request)) });
-  }),
-
-  http.post(`${API}/conversations`, () => {
-    const created: MockConversation = {
-      conversation_id: newConversationId(),
-      title: { ar: 'محادثة جديدة', en: 'New conversation' },
-      updated_at: new Date().toISOString(),
-      messages: [],
-    };
-    conversations.push(created);
-    return HttpResponse.json({ data: detailOf(created, 'ar') }, { status: 201 });
-  }),
-
-  http.post(`${API}/conversations/:id/messages`, async ({ params, request }) => {
-    const found = conversations.find((conversation) => conversation.conversation_id === params.id);
-    if (!found) return errorResponse('NOT_FOUND', 'Conversation not found', 404);
-    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const content = typeof body.content === 'string' ? body.content.trim() : '';
-    if (!content) return errorResponse('VALIDATION_ERROR', 'content is required', 400, 'content');
-    if (content.length > QUESTION_MAX) return errorResponse('VALIDATION_ERROR', 'content is too long', 400, 'content');
-    const lang = langOf(request);
-    await delay(1100); // the AI "thinking"
-    const at = new Date().toISOString();
-    // The first question names the conversation
-    if (found.messages.length === 0) found.title = content.length > 40 ? `${content.slice(0, 40)}…` : content;
-    found.messages.push(
-      { message_id: newMessageId(), role: 'USER', content, created_at: at },
-      { message_id: newMessageId(), role: 'ASSISTANT', content: answerFor(content, lang), created_at: at },
-    );
-    found.updated_at = at;
-    return HttpResponse.json({ data: detailOf(found, lang) }, { status: 201 });
-  }),
+  // ---- Assistant (Forwarded to live backend) ----
+  http.get(`${API}/overview`, () => passthrough()),
+  http.get(`${API}/conversations`, () => passthrough()),
+  http.get(`${API}/conversations/:id`, () => passthrough()),
+  http.post(`${API}/conversations`, () => passthrough()),
+  http.post(`${API}/conversations/:id/messages`, () => passthrough()),
 ];

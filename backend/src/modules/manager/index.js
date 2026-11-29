@@ -25,5 +25,6 @@ router.use('/maintenance-issues', require('./maintenance/maintenance.routes'));
 router.use('/reports', require('./reports/reports.routes'));
 router.use('/expenses', require('./finance/expenses.routes'));
 router.use('/finance', require('./finance/hourlyRevenue.routes'));
+router.use('/ai', require('./ai/ai.routes'));
 
 module.exports = router;
