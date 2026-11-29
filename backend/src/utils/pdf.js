@@ -14,8 +14,6 @@ const COLORS = {
   green: '#41C06A',
   greenDark: '#35A85A',
   greenSoft: '#EAF8EF',
-  gold: '#8A6D3B',
-  goldSoft: '#F8F0DF',
   danger: '#D45C5C',
   text: '#1F2A22',
   muted: '#7D827E',
@@ -32,9 +30,6 @@ const BOTTOM = PAGE.height - 60; // room for the footer
 
 const SHIFT_TYPE = { morning: 'صباحية', evening: 'مسائية', night: 'ليلية' };
 const METHOD = { cash: 'نقدي', instapay: 'إنستاباي', vodafone_cash: 'فودافون كاش' };
-const PRIORITY = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', urgent: 'عاجلة' };
-const CLEANING_STATUS = { pending: 'معلّقة', done: 'تمت' };
-const MAINTENANCE_STATUS = { open: 'مفتوحة', in_progress: 'قيد التنفيذ', resolved: 'تم الحل' };
 const EXPENSE_CATEGORY = {
   electricity: 'كهرباء',
   water: 'مياه',
@@ -51,8 +46,6 @@ const money = (value) => {
   return `${n < 0 ? '-' : ''}${digits} ج.م`;
 };
 const cairoDateTime = (iso) => (iso ? DateTime.fromISO(iso).setZone(ZONE).toFormat('yyyy-MM-dd  HH:mm') : '—');
-// Numbers read right-to-left in an Arabic line, so the list is reversed to keep 101 before 205
-const numberList = (items) => (items.length ? [...items].reverse().join(' ، ') : '—');
 
 /** Builds the PDF page by page; every helper moves `y` down. */
 function createReport(doc) {
@@ -167,32 +160,11 @@ function createReport(doc) {
     y += 12;
   };
 
-  const labelValue = (label, value) => {
-    ensureSpace(18);
-    font(false, 9.5, COLORS.muted);
-    drawLine(doc, label, LEFT, y, WIDTH);
-    const labelWidth = doc.widthOfString(`${label} `);
-    font(true, 9.5, COLORS.text);
-    drawLine(doc, value, LEFT, y, WIDTH - labelWidth - 4);
-    y += 17;
-  };
-
-  const notesBox = (text) => {
-    font(false, 10);
-    const lines = wrapLines(doc, text, WIDTH - 28);
-    const height = lines.length * 16 + 20;
-    ensureSpace(height);
-    doc.roundedRect(LEFT, y, WIDTH, height, 8).fill(COLORS.surface);
-    font(false, 10, COLORS.text);
-    lines.forEach((line, i) => drawLine(doc, line, LEFT + 14, y + 10 + i * 16, WIDTH - 28));
-    y += height + 12;
-  };
-
   const space = (h) => {
     y += h;
   };
 
-  return { header, section, statBoxes, table, labelValue, notesBox, space };
+  return { header, section, statBoxes, table, space };
 }
 
 function footers(doc, data) {
@@ -210,7 +182,8 @@ function footers(doc, data) {
 }
 
 /**
- * Generates the official shift handover report (Arabic, right-to-left).
+ * Generates the official shift handover report (Arabic, right-to-left):
+ * the shift details and the money (collections by method, expenses, net, and both lists).
  * @param {object} data the shift summary (+ staff, + details from shiftReport.details)
  * @returns {Promise<{ pdfBuffer: Buffer, sha256: string }>}
  */
@@ -237,8 +210,6 @@ function generateShiftReportPdf(data) {
 
       const details = data.details || {};
       const payments = data.payments || {};
-      const pending = details.pending || {};
-      const surveys = details.surveys || { count: 0, average: null, items: [] };
       const expensesTotal = Number(details.expenses_total || 0);
       const net = details.net ?? Number(payments.total || 0) - expensesTotal;
       const r = createReport(doc);
@@ -268,11 +239,7 @@ function generateShiftReportPdf(data) {
       ]);
       r.statBoxes([
         { label: 'إجمالي التحصيل', value: money(payments.total), color: COLORS.greenDark, background: COLORS.greenSoft },
-        {
-          label: 'إجمالي المصروفات',
-          value: money(expensesTotal ? -expensesTotal : 0),
-          color: expensesTotal ? COLORS.danger : COLORS.text,
-        },
+        { label: 'إجمالي المصروفات', value: money(expensesTotal) },
         {
           label: 'صافي الوردية',
           value: money(net),
@@ -297,99 +264,12 @@ function generateShiftReportPdf(data) {
         [
           { label: 'الوقت', width: 0.1, value: (e) => e.time },
           { label: 'الفئة', width: 0.2, value: (e) => EXPENSE_CATEGORY[e.category] || e.category },
-          { label: 'المبلغ', width: 0.18, bold: true, value: (e) => money(-e.amount), color: () => COLORS.danger },
+          { label: 'المبلغ', width: 0.18, bold: true, value: (e) => money(e.amount) },
           { label: 'ملاحظات', width: 0.52, value: (e) => e.notes || '—' },
         ],
         details.expenses || [],
         'لا توجد مصروفات في هذه الوردية',
       );
-
-      // 3. Front desk
-      r.section('عمليات الاستقبال');
-      r.statBoxes([
-        { label: 'تسجيل وصول', value: data.check_ins ?? 0 },
-        { label: 'تسجيل مغادرة', value: data.check_outs ?? 0 },
-        { label: 'الغرف التي تم التعامل معها', value: (details.rooms_handled || data.rooms_handled || []).length },
-      ]);
-      if (details.rooms_handled) r.labelValue('أرقام الغرف:', numberList(details.rooms_handled));
-      r.space(6);
-
-      // 4. Housekeeping and maintenance created in this shift
-      r.section('النظافة', 'مهام النظافة التي سُجّلت خلال الوردية');
-      r.table(
-        [
-          { label: 'الغرفة', width: 0.12, value: (t) => t.room_number },
-          { label: 'الأولوية', width: 0.14, value: (t) => PRIORITY[t.priority] || t.priority },
-          { label: 'الحالة', width: 0.14, value: (t) => CLEANING_STATUS[t.status] || t.status },
-          { label: 'عامل النظافة', width: 0.22, value: (t) => t.cleaner_name || '—' },
-          { label: 'ملاحظات', width: 0.38, value: (t) => t.notes || '—' },
-        ],
-        details.cleaning_tasks || [],
-        'لم تُسجّل مهام نظافة في هذه الوردية',
-      );
-      r.section('الصيانة', 'بلاغات الصيانة التي سُجّلت خلال الوردية');
-      r.table(
-        [
-          { label: 'الغرفة', width: 0.12, value: (i) => i.room_number },
-          { label: 'المشكلة', width: 0.46, value: (i) => i.problem },
-          { label: 'الأولوية', width: 0.2, value: (i) => PRIORITY[i.priority] || i.priority },
-          { label: 'الحالة', width: 0.22, value: (i) => MAINTENANCE_STATUS[i.status] || i.status },
-        ],
-        details.maintenance_issues || [],
-        'لم تُسجّل بلاغات صيانة في هذه الوردية',
-      );
-
-      // 5. Guest surveys
-      r.section('استبيانات رضا النزلاء');
-      r.statBoxes([
-        { label: 'عدد الاستبيانات', value: surveys.count },
-        { label: 'متوسط التقييم', value: surveys.average == null ? '—' : `${surveys.average} من 5` },
-      ], 3);
-      r.table(
-        [
-          { label: 'الغرفة', width: 0.14, value: (s) => s.room_number },
-          { label: 'الضيف', width: 0.4, value: (s) => s.guest_name },
-          { label: 'التقييم العام', width: 0.22, value: (s) => `${s.overall_rating} من 5` },
-          { label: 'واجه مشكلة؟', width: 0.24, value: (s) => (s.had_problem ? 'نعم' : 'لا'), color: (s) => (s.had_problem ? COLORS.danger : COLORS.text) },
-        ],
-        surveys.items || [],
-        'لم تُسجّل استبيانات في هذه الوردية',
-      );
-
-      // 6. Left for the next shift
-      r.section('معلّق للوردية التالية', 'أعمال مفتوحة يجب متابعتها بعد التسليم');
-      r.statBoxes([
-        { label: 'نظافة معلّقة', value: (pending.cleaning || data.pending?.cleaning_tasks || []).length, color: COLORS.gold, background: COLORS.goldSoft },
-        { label: 'صيانة مفتوحة', value: (pending.maintenance || data.pending?.maintenance_issues || []).length, color: COLORS.gold, background: COLORS.goldSoft },
-        { label: 'مدفوعات غير مؤكدة', value: (pending.unverified_payments || data.pending?.unverified_payments || []).length, color: COLORS.gold, background: COLORS.goldSoft },
-      ]);
-      if (details.pending) {
-        r.table(
-          [
-            { label: 'الغرفة', width: 0.14, value: (row) => row.room_number },
-            { label: 'النوع', width: 0.2, value: (row) => row.kind },
-            { label: 'التفاصيل', width: 0.66, value: (row) => row.text },
-          ],
-          [
-            ...(pending.cleaning || []).map((t) => ({ room_number: t.room_number, kind: 'نظافة', text: `أولوية ${PRIORITY[t.priority] || t.priority}` })),
-            ...(pending.maintenance || []).map((i) => ({
-              room_number: i.room_number,
-              kind: 'صيانة',
-              text: `${i.problem} — ${MAINTENANCE_STATUS[i.status] || i.status}`,
-            })),
-            ...(pending.unverified_payments || []).map((p) => ({
-              room_number: p.room_number,
-              kind: 'دفعة غير مؤكدة',
-              text: `${money(p.amount)} — ${METHOD[p.method] || p.method}`,
-            })),
-          ],
-          'لا توجد أعمال معلّقة',
-        );
-      }
-
-      // 7. Notes
-      r.section('ملاحظات التسليم');
-      r.notesBox(data.shift.shift_notes || 'لم تُكتب ملاحظات للتسليم.');
 
       footers(doc, data);
       doc.end();
