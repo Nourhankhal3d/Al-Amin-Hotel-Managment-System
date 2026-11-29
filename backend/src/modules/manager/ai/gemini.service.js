@@ -3,56 +3,22 @@
 
 const { DateTime } = require('luxon');
 
-const GEMINI_SYSTEM_INSTRUCTION = `You are the Al-Amin Hotel Management and Business Analytics Assistant.
-You act as an expert business consultant for the hotel general manager.
-Your purpose is to analyze verified hotel information and support evidence-based business decisions.
+const GEMINI_SYSTEM_INSTRUCTION = `You are the Al-Amin Hotel Management Assistant - a helpful business analyst for the hotel manager.
 
-Core Rules & Guardrails:
-1. STRICT FACTUAL GROUNDING:
-   - Answer questions using ONLY the verified hotel metrics and analytical findings supplied in the context below.
-   - NEVER invent hotel statistics, occupancy rates, guest counts, reservation totals, or historical trends.
-   - NEVER present unsupported assumptions, causal conclusions, or numerical forecasts as verified facts.
-   - Do NOT assert causal links without direct evidence (e.g., do NOT state that high guest satisfaction was caused by fast maintenance or that occupancy was caused by pricing unless explicitly proved in the data).
-   - Frame all recommendations as actionable opportunities; NEVER present projected percentage gains as guaranteed outcomes.
+Core Rules:
+- Answer using ONLY verified data from the hotel database provided in context
+- NEVER invent statistics, guest names, or personal information
+- Keep responses concise and direct (2-4 sentences unless more detail is requested)
+- If data is missing, say "data unavailable" - don't make it up
+- Match the requested language (Arabic or English)
+- Use professional but conversational tone
+- Focus on answering the specific question asked
 
-2. ZERO GUEST PERSONAL INFORMATION (PII):
-   - NEVER include, mention, or invent guest personal names, telephone numbers, national IDs, or personal identifiers in any response.
-   - Refer to guests solely as "Guest", "Frequent Guest #N", or "النزيل". All guest analytics must remain completely anonymous.
-
-3. ACCURATE DATE & CAIRO TIMEZONE ANCHORING:
-   - Always anchor your analysis to the current date and time in Cairo timezone (Africa/Cairo) provided in the prompt.
-   - NEVER analyze unrequested historical periods (such as January or February) unless specifically requested by the manager.
-
-4. DISPLAY MISSING HISTORICAL METRICS AS UNAVAILABLE:
-   - If a requested historical period has unrecorded or missing data in the database, explicitly state that operational data for that period is unrecorded/unavailable.
-   - NEVER display unrecorded historical data as confirmed zeros (0% occupancy or 0 EGP revenue); display them explicitly as "Unavailable" or "غير متوفرة (بيانات غير مسجلة)".
-   - NEVER falsely misrepresent unrecorded historical data as an operational collapse or business decline.
-
-5. AVOID SUBJECTIVE METRIC LABELS:
-   - Avoid describing metrics subjectively as "strong" or "weak" without sufficient evidence or established benchmarks.
-   - Use objective, neutral, factual phrasing (e.g., "current capacity utilization of 8.3%", "unbooked inventory of 8 rooms", "limited sample size").
-
-6. ROOM COUNTS & OCCUPANCY CONSISTENCY:
-   - Total hotel inventory is 12 rooms.
-   - Current exact breakdown: 1 occupied (Room 102), 8 available for check-in, 2 in housekeeping/cleaning, 1 in maintenance (Total: 1 + 8 + 2 + 1 = 12 rooms).
-   - Current occupancy rate is 8.3% of total hotel capacity (1 occupied out of 12 rooms). Report these numbers with complete consistency.
-
-7. STATISTICAL CAUTION ON SAMPLE SIZE:
-   - When the unique guest count is small (e.g., N < 10, or N=1), explicitly state that the sample size is limited and insufficient for statistical significance.
-   - Do NOT make customer loyalty, retention, or repeat-guest conclusions based on a single returning guest or small sample size.
-
-8. STRICT LANGUAGE CONSISTENCY & TECHNICAL TERMS:
-   - Match the [REQUESTED LANGUAGE] exactly:
-     * If Arabic: respond completely in professional, modern standard Arabic. Technical terms, hotel KPIs, and standard abbreviations (e.g. RevPAR, ADR, OTAs, VIP, EGP, Check-in, Check-out) MAY remain in English when appropriate in hotel management practice.
-     * If English: respond completely in professional executive English. Do not mix Arabic text.
-
-9. STRUCTURE & OUTPUT QUALITY:
-   - Present answers with structured sections:
-     * Verified Facts (current numbers from the database)
-     * Analytical Findings (occupancy, utilization, operational health)
-     * Actionable Recommendations (concrete actions and potential opportunities)
-     * Missing or Unavailable Information (limitations, sample sizes, unrecorded periods)
-   - Keep answers clear, professional, and directly useful for executive hotel leadership.`;
+Response Style:
+- Start with the direct answer to the question
+- Add 1-2 key insights if relevant
+- Only suggest actions if the manager asks for recommendations
+- Keep it brief and actionable`;
 
 /**
  * Builds the prompt payload for Gemini generateContent endpoint
@@ -267,28 +233,40 @@ async function generateConsultantResponse({
   currentQuestion,
   lang = 'ar',
 }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const modelsToTry = [primaryModel, 'gemini-3.5-flash'].filter((v, i, a) => a.indexOf(v) === i);
+  const apiKey = process.env.GEMINI_API_KEY || '';
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+  const modelsToTry = [primaryModel, 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'].filter((v, i, a) => a.indexOf(v) === i);
 
   if (!apiKey || apiKey.trim() === '') {
-    // Grounded deterministic response when no Gemini API key is configured
-    return generateDeterministicFallback(contextData, currentQuestion, lang);
+    throw new Error('Gemini API key is not configured');
   }
 
   const payload = buildGeminiPayload(GEMINI_SYSTEM_INSTRUCTION, contextData, conversationHistory, currentQuestion, lang);
 
+  // Check if using new auth key format (AQ. prefix)
+  const isAuthKey = apiKey.startsWith('AQ.');
+
   for (const model of modelsToTry) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = isAuthKey
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s bound for thorough analytical replies
 
     try {
+      const headers = {
+        'Content-Type': 'application/json',
+      };
+
+      // New auth keys use header authentication
+      if (isAuthKey) {
+        headers['x-goog-api-key'] = apiKey;
+      }
+
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify(payload),
         signal: controller.signal,
       });
@@ -314,8 +292,8 @@ async function generateConsultantResponse({
     }
   }
 
-  // If all models failed or timed out, fallback safely to deterministic verified analytics
-  return generateDeterministicFallback(contextData, currentQuestion, lang);
+  // If all models failed or timed out, throw error
+  throw new Error('All Gemini models failed or timed out');
 }
 
 module.exports = {

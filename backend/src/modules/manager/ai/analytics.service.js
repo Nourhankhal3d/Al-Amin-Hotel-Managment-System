@@ -36,6 +36,9 @@ async function getOverviewSnapshot() {
   let cleaningRooms = 0;
   let maintenanceRooms = 0;
 
+  const cleaningRoomsList = [];
+  const maintenanceRoomsList = [];
+
   for (const r of rooms) {
     if (r.status === 'occupied') {
       occupiedRooms++;
@@ -43,8 +46,10 @@ async function getOverviewSnapshot() {
       availableRooms++;
     } else if (r.status === 'cleaning') {
       cleaningRooms++;
+      cleaningRoomsList.push({ room_number: r.room_number, floor: r.floor });
     } else if (r.status === 'maintenance' || r.status === 'out_of_service') {
       maintenanceRooms++;
+      maintenanceRoomsList.push({ room_number: r.room_number, floor: r.floor });
     }
   }
 
@@ -68,6 +73,8 @@ async function getOverviewSnapshot() {
     available_rooms: availableRooms,
     cleaning_rooms: cleaningRooms,
     maintenance_rooms: maintenanceRooms,
+    cleaning_rooms_list: cleaningRoomsList,
+    maintenance_rooms_list: maintenanceRoomsList,
     occupancy_rate_pct: occupancyOfTotalPct,
     occupancy_of_total_pct: occupancyOfTotalPct,
     operational_occupancy_pct: operationalOccupancyPct,
@@ -468,6 +475,10 @@ async function getOperationalHealth() {
       problem: m.problem,
       priority: m.priority,
       status: m.status,
+    })),
+    cleaning_tasks: pendingCleaning.map((c) => ({
+      room: c.room_id?.room_number || 'Unknown',
+      floor: c.room_id?.floor || null,
     })),
   };
 }
