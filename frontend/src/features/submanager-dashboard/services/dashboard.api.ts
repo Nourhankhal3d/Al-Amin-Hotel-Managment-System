@@ -6,5 +6,5 @@ export const subManagerDashboardQueryKeys = {
 };
 
 export function getSubManagerDashboardSummary(): Promise<SubManagerDashboardSummary> {
-  return request<SubManagerDashboardSummary>('/sub-manager/dashboard');
+  return request<SubManagerDashboardSummary>('/manager/dashboard');
 }

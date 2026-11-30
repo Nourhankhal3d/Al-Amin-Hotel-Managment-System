@@ -15,15 +15,24 @@ export const subManagerFinanceQueryKeys = {
 const pendingExpenseUpdates = new Map<string, Promise<ExpenseRecord>>();
 const recentExpenseUpdates = new Map<string, { record: ExpenseRecord; expiresAt: number }>();
 
-export function getSubManagerFinanceData(): Promise<SubManagerFinanceData> {
-  return request<SubManagerFinanceData>('/sub-manager/finance');
+export async function getSubManagerFinanceData(): Promise<SubManagerFinanceData> {
+  // Call manager endpoints and transform data
+  const [paymentsRes, expensesRes] = await Promise.all([
+    request<{ data: any[]; total: number }>('/manager/payments', { params: { limit: 100 } }),
+    request<{ data: any[]; total: number }>('/manager/expenses', { params: { limit: 100 } }),
+  ]);
+
+  return {
+    payments: paymentsRes.data || [],
+    expenses: expensesRes.data || [],
+  };
 }
 
 export function updatePaymentStatus(id: string, status: PaymentStatus): Promise<PaymentRecord> {
-  return request<PaymentRecord>(`/sub-manager/finance/payments/${encodeURIComponent(id)}`, {
+  return request<{ data: PaymentRecord }>(`/manager/payments/${encodeURIComponent(id)}/status`, {
     method: 'PATCH',
     body: { status },
-  });
+  }).then(res => res.data);
 }
 
 export function updateExpense(id: string, values: ExpenseUpdate): Promise<ExpenseRecord> {
@@ -35,10 +44,11 @@ export function updateExpense(id: string, values: ExpenseUpdate): Promise<Expens
   const pending = pendingExpenseUpdates.get(requestKey);
   if (pending) return pending;
 
-  const update = request<ExpenseRecord>(`/sub-manager/finance/expenses/${encodeURIComponent(id)}`, {
+  const update = request<{ data: ExpenseRecord }>(`/manager/expenses/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: values,
-  }).then((record) => {
+  }).then((res) => {
+    const record = res.data;
     const cached = { record, expiresAt: Date.now() + 1000 };
     recentExpenseUpdates.set(requestKey, cached);
     window.setTimeout(() => {

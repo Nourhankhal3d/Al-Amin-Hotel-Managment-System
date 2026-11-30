@@ -7,7 +7,7 @@ export const subManagerReportsQueryKeys = {
 };
 
 export function getSubManagerReports(filters: ReportFilters): Promise<SubManagerReportsData> {
-  return request<SubManagerReportsData>('/sub-manager/reports', {
+  return request<SubManagerReportsData>('/manager/reports/aggregated', {
     params: {
       period: filters.period,
       from: filters.dateFrom || undefined,
