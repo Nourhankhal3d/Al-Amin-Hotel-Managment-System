@@ -9,5 +9,6 @@ router.use('/dashboard', require('./dashboard.routes'));
 router.use('/finance', require('./finance.routes'));
 router.use('/reports', require('./reports.routes'));
 router.use('/settings', require('./settings.routes'));
+router.use('/profile', require('./profile.routes'));
 
 module.exports = router;

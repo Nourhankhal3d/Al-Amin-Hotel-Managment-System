@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { getAuthSession, setAuthSession, clearAuthSession } from '../../../core/auth/authManager';
 import { ROUTES } from '../../../core/constants/routes';
 import { useLanguage } from '../../../core/i18n/useLanguage';
 import { useToast } from '../../../components/ui/ToastContext';
 import { logoutRequest } from '../../auth/services/auth.api';
+import { getSubManagerProfile, subManagerProfileQueryKeys } from '../services/profile.api';
 
 import { SubManagerProfileHeader } from '../components/SubManagerProfileHeader';
 import { SubManagerProfileStats } from '../components/SubManagerProfileStats';
@@ -32,6 +34,13 @@ export function SubManagerProfilePage(): React.ReactElement {
   const { t, language } = useLanguage();
   const { showToast } = useToast();
 
+  // Fetch real profile data from API
+  const { data: profileData } = useQuery({
+    queryKey: subManagerProfileQueryKeys.profile(),
+    queryFn: getSubManagerProfile,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
   // Keep user-edited name separate from localized default role titles
   const [customName, setCustomName] = useState<string | null>(() => {
     const session = getAuthSession();
@@ -40,8 +49,9 @@ export function SubManagerProfilePage(): React.ReactElement {
       : null;
   });
 
-  const [email, setEmail] = useState('manager@alaminhotel.com');
-  const [phone, setPhone] = useState('+20 100 000 0000');
+  // Use real data from API or fallback to local state
+  const email = profileData?.email || '';
+  const phone = profileData?.phone || '';
 
   // Drawer states
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
@@ -77,8 +87,6 @@ export function SubManagerProfilePage(): React.ReactElement {
     const nextCustomName = isDefaultRoleName(cleanName) ? null : cleanName;
 
     setCustomName(nextCustomName);
-    setEmail(data.email.trim());
-    setPhone(data.phone.trim());
 
     const currentSession = getAuthSession();
     if (currentSession) {
@@ -106,7 +114,7 @@ export function SubManagerProfilePage(): React.ReactElement {
         name={customName ?? undefined}
       />
 
-      <SubManagerProfileStats />
+      <SubManagerProfileStats stats={profileData?.stats} />
 
       <SubManagerAccountInfo
         name={customName ?? undefined}
