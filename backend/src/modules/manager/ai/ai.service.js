@@ -261,45 +261,55 @@ async function getConversationById(conversationId, managerId) {
  * Validates, queries verified analytics, invokes Gemini, saves atomically, returns conversation.
  */
 async function postMessage({ conversationId, managerId, content, lang = 'ar' }) {
-  const cleanContent = (content || '').trim();
-  if (!cleanContent || cleanContent.length > 500) {
-    throw E.badRequest('Question content must be between 1 and 500 characters', 'VALIDATION_ERROR');
-  }
+  try {
+    console.log('[AI Service] postMessage called with:', { conversationId, managerId, contentLength: content?.length });
 
-  let conv;
-  if (conversationId === 'new') {
-    // Direct initialization
-    const title = cleanContent.length > 40 ? cleanContent.slice(0, 40) + '...' : cleanContent;
-    conv = await ManagerAiConversation.create({
-      manager_id: managerId,
-      title,
-      messages: [],
-      updated_at: new Date(),
-    });
-  } else {
-    conv = await ManagerAiConversation.findOne({
-      _id: conversationId,
-      manager_id: managerId,
-    });
-
-    if (!conv) {
-      throw E.notFound('Conversation not found');
+    const cleanContent = (content || '').trim();
+    if (!cleanContent || cleanContent.length > 500) {
+      throw E.badRequest('Question content must be between 1 and 500 characters', 'VALIDATION_ERROR');
     }
-  }
 
-  // 1. Detect language automatically from user question
-  const messageLang = detectLanguage(cleanContent);
+    let conv;
+    if (conversationId === 'new') {
+      console.log('[AI Service] Creating new conversation');
+      // Direct initialization
+      const title = cleanContent.length > 40 ? cleanContent.slice(0, 40) + '...' : cleanContent;
+      conv = await ManagerAiConversation.create({
+        manager_id: managerId,
+        title,
+        messages: [],
+        updated_at: new Date(),
+      });
+    } else {
+      console.log('[AI Service] Finding existing conversation');
+      conv = await ManagerAiConversation.findOne({
+        _id: conversationId,
+        manager_id: managerId,
+      });
 
-  // 2. Retrieve verified deterministic database analytics based on question intent and history context
-  const contextData = await resolveQuestionContext(cleanContent, conv.messages || []);
+      if (!conv) {
+        throw E.notFound('Conversation not found');
+      }
+    }
 
-  // 3. Invoke Gemini (or grounded deterministic generator if API key not set)
-  const assistantReply = await generateConsultantResponse({
-    contextData,
-    conversationHistory: conv.messages || [],
-    currentQuestion: cleanContent,
-    lang: messageLang,
-  });
+    // 1. Detect language automatically from user question
+    console.log('[AI Service] Detecting language');
+    const messageLang = detectLanguage(cleanContent);
+
+    // 2. Retrieve verified deterministic database analytics based on question intent and history context
+    console.log('[AI Service] Resolving question context');
+    const contextData = await resolveQuestionContext(cleanContent, conv.messages || []);
+    console.log('[AI Service] Context data type:', contextData.type);
+
+    // 3. Invoke Gemini (or grounded deterministic generator if API key not set)
+    console.log('[AI Service] Calling Gemini API');
+    const assistantReply = await generateConsultantResponse({
+      contextData,
+      conversationHistory: conv.messages || [],
+      currentQuestion: cleanContent,
+      lang: messageLang,
+    });
+    console.log('[AI Service] Got Gemini response, length:', assistantReply?.length);
 
   // 4. Atomically save user message and assistant answer
   const userMsgId = crypto.randomUUID();
@@ -328,10 +338,17 @@ async function postMessage({ conversationId, managerId, content, lang = 'ar' }) 
     conv.title = cleanContent.length > 40 ? cleanContent.slice(0, 40) + '...' : cleanContent;
   }
 
+  console.log('[AI Service] Saving conversation');
   conv.updated_at = now;
   await conv.save();
 
+  console.log('[AI Service] Formatting response');
   return formatConversation(conv);
+  } catch (error) {
+    console.error('[AI Service] ERROR in postMessage:', error.message);
+    console.error('[AI Service] Error stack:', error.stack);
+    throw error;
+  }
 }
 
 module.exports = {

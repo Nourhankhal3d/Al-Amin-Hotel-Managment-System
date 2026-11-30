@@ -59,6 +59,7 @@ async function postMessage(req, res, next) {
 
     res.status(201).json({ data });
   } catch (err) {
+    console.error('[AI Controller] postMessage error:', err.message, err.stack);
     next(err);
   }
 }
