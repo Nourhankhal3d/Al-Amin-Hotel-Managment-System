@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { authenticate } = require('../../middleware/auth');
 const requireRole = require('../../middleware/requireRole');
 
-router.use(authenticate, requireRole('manager', 'admin'));
+router.use(authenticate, requireRole('manager', 'admin', 'submanager'));
 
 router.use('/password-reset-requests', require('./passwords/password.routes'));
 router.use('/notifications', require('./notifications/notifications.routes'));
