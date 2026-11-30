@@ -78,7 +78,7 @@ async function login({ username, password, ip, reqTime }) {
   }
 
   // 4. Role validation
-  const LOGIN_ROLES = ['receptionist', 'manager', 'admin'];
+  const LOGIN_ROLES = ['receptionist', 'manager', 'admin', 'submanager'];
   if (!LOGIN_ROLES.includes(staff.role)) {
     throw E.forbidden('Forbidden', 'FORBIDDEN');
   }

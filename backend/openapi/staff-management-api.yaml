@@ -1860,7 +1860,7 @@ components:
           type: string
         role:
           type: string
-          enum: [receptionist, manager, admin]
+          enum: [receptionist, manager, admin, submanager]
         default_shift_type:
           type: string
           enum: [morning, evening, night, null]
