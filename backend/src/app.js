@@ -62,6 +62,7 @@ const swaggerUi = require('swagger-ui-express');
 const yaml = require('js-yaml');
 
 const MANAGER_PREFIX = /^\/api\/v1\/manager(\/|$)/;
+const SUBMANAGER_PREFIX = /^\/api\/v1\/sub-manager(\/|$)/;
 
 app.get('/health', (req, res) => res.json({ ok: true }));
 
@@ -83,6 +84,7 @@ app.use(
       ignorePaths: (p) =>
       /^\/(health|docs|api\/v1\/test-|api\/v1\/leave-requests)/.test(p) ||
       MANAGER_PREFIX.test(p) ||
+      SUBMANAGER_PREFIX.test(p) ||
       /^\/api\/v1\/(daily-closings|hotel-settings|shift-settings|shift-reports|room-types|staff|shifts\/overview|notifications)/.test(p),
   })
 );
@@ -119,6 +121,7 @@ app.use('/api/v1/cleaning-tasks', require('./modules/cleaning/cleaning.routes'))
 app.use('/api/v1/maintenance-issues', require('./modules/maintenance/maintenance.routes'));
 app.use('/api/v1/leave-requests', require('./modules/manager/leaves/receptionistLeave.routes'));
 app.use('/api/v1/manager', require('./modules/manager'));
+app.use('/api/v1/sub-manager', require('./modules/submanager'));
 
 // Frontend design & alias routes for manager services calling un-prefixed URLs
 app.use('/api/v1/daily-closings', managerAuth, require('./modules/manager/finance/dailyClosings.routes'));
