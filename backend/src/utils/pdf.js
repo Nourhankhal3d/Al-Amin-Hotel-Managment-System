@@ -232,10 +232,10 @@ function generateShiftReportPdf(data) {
 
       // 2. Revenue, collections, expenses and net
       const revenue = details.revenue || {};
-      const collectionsTotal = Number(details.collections_total || 0);
-      r.section(
-        'الإيرادات والتحصيل',
-        'الإيرادات = دفعات الحجوزات المسجّل دخولها في هذه الوردية، التحصيل = دفعات على حجوزات دخلت في ورديات سابقة، صافي الوردية = الإيرادات + التحصيل - المصروفات',
+      const debtsTotal = Number(details.debts_total || 0);
+           r.section(
+        'الإيرادات والمديونية',
+        'الإيرادات = كل المدفوعات المستلمة في هذه الوردية، المديونية = المتبقي على النزلاء الحاليين وقت التسليم، صافي الوردية = الإيرادات - المصروفات',
       );
       r.statBoxes([
         { label: 'نقدي', value: money(revenue.cash ?? payments.cash) },
@@ -244,7 +244,7 @@ function generateShiftReportPdf(data) {
         { label: 'إجمالي الإيرادات', value: money(revenue.total ?? payments.total), color: COLORS.greenDark, background: COLORS.greenSoft },
       ]);
       r.statBoxes([
-        { label: 'إجمالي التحصيل', value: money(collectionsTotal) },
+        { label: 'إجمالي المديونية', value: money(debtsTotal) },
         { label: 'إجمالي المصروفات', value: money(expensesTotal) },
         {
           label: 'صافي الوردية',
@@ -258,9 +258,8 @@ function generateShiftReportPdf(data) {
         [
           { label: 'الوقت', width: 0.09, value: (p) => p.time },
           { label: 'الغرفة', width: 0.08, value: (p) => p.room_number },
-          { label: 'الضيف', width: 0.25, value: (p) => p.guest_name },
-          { label: 'النوع', width: 0.1, value: (p) => (p.kind === 'collection' ? 'تحصيل' : 'إيراد') },
-          { label: 'طريقة الدفع', width: 0.15, value: (p) => METHOD[p.method] || p.method },
+          { label: 'الضيف', width: 0.35, value: (p) => p.guest_name },
+        { label: 'طريقة الدفع', width: 0.15, value: (p) => METHOD[p.method] || p.method },
           { label: 'المبلغ', width: 0.17, bold: true, value: (p) => money(p.amount), color: (p) => (p.amount < 0 ? COLORS.danger : COLORS.greenDark) },
           { label: 'الحالة', width: 0.16, value: (p) => (p.is_reversal ? 'استرداد' : p.verified ? 'مؤكدة' : 'غير مؤكدة') },
         ],

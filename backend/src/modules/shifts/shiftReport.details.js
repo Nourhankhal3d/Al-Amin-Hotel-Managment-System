@@ -1,9 +1,11 @@
 /**
  * Extra details for the shift handover PDF only.
  *
- * The shift summary (buildSummary) stays exactly as the API returns it; this module
- * reads the money of the shift so the PDF can list it in full: every payment (with the
- * room number and guest name) and every expense, plus the expenses total and the net.
+ * Money rules (PO decision):
+ * - revenue = ALL payments recorded in this shift (same total as the handover summary card)
+ * - debts = what the guests still owe: sum of (total_amount - paid_cache) of all checked-in stays
+ *   at the moment of handover (piastres)
+ * - net = revenue - expenses
  *
  * Filters use mongoose.trusted() because the app turns on sanitizeFilter (like reservation.service).
  */
@@ -16,14 +18,15 @@ const { toEGP, toPiastres } = require('../../utils/money');
 const clock = (date) => (date ? DateTime.fromJSDate(new Date(date)).setZone(ZONE).toFormat('HH:mm') : '');
 
 async function buildReportDetails(shift, summary) {
-  const [payments, expenses] = await Promise.all([
+  const [payments, expenses, checkedInStays] = await Promise.all([
     Payment.find({ shift_id: shift._id }).sort({ payment_datetime: 1 }).lean(),
     Expense.find({ shift_id: shift._id }).sort({ expense_datetime: 1 }).lean(),
+    Reservation.find({ status: 'checked_in' }).select('total_amount paid_cache').lean(),
   ]);
 
-  // Payment -> reservation -> room number, guest name, and check-in shift
+  // Payment -> reservation -> room number and guest name
   const reservations = await Reservation.find({ _id: mongoose.trusted({ $in: payments.map((p) => p.reservation_id) }) })
-    .select('room_id guest_id check_in_shift_id')
+    .select('room_id guest_id')
     .lean();
   const reservationById = new Map(reservations.map((r) => [String(r._id), r]));
   const [rooms, guests] = await Promise.all([
@@ -35,34 +38,19 @@ async function buildReportDetails(shift, summary) {
 
   const revenuePiastres = { cash: 0, instapay: 0, vodafone_cash: 0 };
   let revenueTotalPiastres = 0;
-  let collectionsTotalPiastres = 0;
 
   const paymentRows = payments.map((payment) => {
     const reservation = reservationById.get(String(payment.reservation_id));
-    let kind;
-    if (!reservation || !reservation.check_in_shift_id) {
-      console.warn('Shift report payment missing reservation or check_in_shift_id:', String(payment._id));
-      kind = 'revenue';
-    } else if (String(payment.shift_id) === String(reservation.check_in_shift_id)) {
-      kind = 'revenue';
-    } else {
-      kind = 'collection';
-    }
 
-    if (kind === 'revenue') {
-      if (Object.prototype.hasOwnProperty.call(revenuePiastres, payment.payment_method)) {
-        revenuePiastres[payment.payment_method] += payment.amount;
-      }
-      revenueTotalPiastres += payment.amount;
-    } else {
-      collectionsTotalPiastres += payment.amount;
+    if (Object.prototype.hasOwnProperty.call(revenuePiastres, payment.payment_method)) {
+      revenuePiastres[payment.payment_method] += payment.amount;
     }
+    revenueTotalPiastres += payment.amount;
 
     return {
       time: clock(payment.payment_datetime),
       room_number: reservation ? roomNumberById.get(String(reservation.room_id)) || '—' : '—',
       guest_name: reservation ? guestNameById.get(String(reservation.guest_id)) || '—' : '—',
-      kind,
       method: payment.payment_method,
       amount: toEGP(payment.amount),
       verified: Boolean(payment.payment_verified),
@@ -77,13 +65,13 @@ async function buildReportDetails(shift, summary) {
     notes: expense.notes || '',
   }));
   const expensesTotalPiastres = expenses.reduce((sum, e) => sum + e.amount, 0);
-  const netPiastres = revenueTotalPiastres + collectionsTotalPiastres - expensesTotalPiastres;
+  const debtsTotalPiastres = checkedInStays.reduce((sum, r) => sum + (r.total_amount - (r.paid_cache || 0)), 0);
+  const netPiastres = revenueTotalPiastres - expensesTotalPiastres;
 
-  const computedTotalPiastres = revenueTotalPiastres + collectionsTotalPiastres;
   const summaryTotalPiastres = toPiastres(summary.payments?.total || 0);
-  if (computedTotalPiastres !== summaryTotalPiastres) {
-    console.error('Shift report payments total mismatch:', {
-      computedPiastres: computedTotalPiastres,
+  if (revenueTotalPiastres !== summaryTotalPiastres) {
+    console.error('Shift report revenue total mismatch:', {
+      revenuePiastres: revenueTotalPiastres,
       summaryPiastres: summaryTotalPiastres,
     });
   }
@@ -97,7 +85,7 @@ async function buildReportDetails(shift, summary) {
       vodafone_cash: toEGP(revenuePiastres.vodafone_cash),
       total: toEGP(revenueTotalPiastres),
     },
-    collections_total: toEGP(collectionsTotalPiastres),
+    debts_total: toEGP(debtsTotalPiastres),
     expenses_total: toEGP(expensesTotalPiastres),
     net: toEGP(netPiastres),
   };

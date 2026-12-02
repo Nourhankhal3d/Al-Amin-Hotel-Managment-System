@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const {
   Staff,
   Shift,
@@ -14,24 +13,26 @@ const { generateShiftReportPdf } = require('../src/utils/pdf');
 const { toPiastres } = require('../src/utils/money');
 const { noonCairo } = require('../src/utils/time');
 
-describe('Shift Report Details: Revenue vs Collections', () => {
+describe('Shift Report Details: revenue, debts and net', () => {
   let staff;
   let s1;
   let s2;
   let room;
   let guest;
 
-  const makeRes = (checkInShiftId, idx) =>
+  // paidEgp = what the reservation has already paid (stored in paid_cache, piastres)
+  const makeRes = (checkInShiftId, idx, paidEgp = 0, status) =>
     Reservation.create({
       guest_id: guest._id,
       room_id: room._id,
       check_in_at: noonCairo('2026-10-14'),
       check_out_at: noonCairo('2026-10-16'),
       nights: 2,
-      status: checkInShiftId ? 'checked_in' : 'confirmed',
+      status: status || (checkInShiftId ? 'checked_in' : 'confirmed'),
       price_per_night_snapshot: toPiastres(1000),
       half_day_price_snapshot: toPiastres(400),
       total_amount: toPiastres(2000 + idx),
+      paid_cache: toPiastres(paidEgp),
       check_in_shift_id: checkInShiftId,
     });
 
@@ -92,11 +93,20 @@ describe('Shift Report Details: Revenue vs Collections', () => {
     });
   });
 
-  test('splits S2 money into revenue and collections, ignores S1, and renders PDF', async () => {
-    const r1 = await makeRes(s2._id, 1);
-    const r2 = await makeRes(s1._id, 2);
-    const r3 = await makeRes(s1._id, 3);
-    const r4 = await makeRes(s2._id, 4);
+  test('revenue = all S2 payments (= summary.payments), debts from checked_in, net = revenue - expenses, renders PDF', async () => {
+    // checked_in reservations (remaining = total - paid):
+    //   r1 (S2):  2001 - 1400 = 601
+    //   r2 (S1):  2002 - 1300 = 702   (earlier-shift stay, still counted in debts)
+    //   r3 (S1):  2003 -  200 = 1803  (earlier-shift stay)
+    //   r4 (S2):  2004 -  700 = 1304
+    //   total debts = 4410
+    const r1 = await makeRes(s2._id, 1, 1400);
+    const r2 = await makeRes(s1._id, 2, 1300);
+    const r3 = await makeRes(s1._id, 3, 200);
+    const r4 = await makeRes(s2._id, 4, 700);
+    // must NOT count in debts: confirmed (not checked in) and checked_out
+    await makeRes(null, 50, 0);
+    await makeRes(s1._id, 60, 2060, 'checked_out');
 
     const t = (min) => new Date(new Date('2026-10-15T15:00:00Z').getTime() + min * 60000);
 
@@ -128,6 +138,7 @@ describe('Shift Report Details: Revenue vs Collections', () => {
       payment_verified: true,
       reversal_of_payment_id: p1._id,
     });
+    // S2 payment on an S1 stay (r2): now counted as revenue too
     await Payment.create({
       reservation_id: r2._id,
       staff_id: staff._id,
@@ -147,6 +158,7 @@ describe('Shift Report Details: Revenue vs Collections', () => {
       payment_datetime: new Date('2026-10-15T10:00:00Z'),
       payment_verified: true,
     });
+    // S2 payment on an S1 stay (r3): now counted as revenue too
     await Payment.create({
       reservation_id: r3._id,
       staff_id: staff._id,
@@ -198,25 +210,27 @@ describe('Shift Report Details: Revenue vs Collections', () => {
     });
 
     const details = await buildReportDetails(s2, summary);
-    expect(details.revenue).toEqual({
-      cash: 900,
-      instapay: 500,
-      vodafone_cash: 700,
-      total: 2100,
-    });
-    expect(details.collections_total).toBe(500);
-    expect(details.expenses_total).toBe(200);
-    expect(details.net).toBe(2400);
-    expect(details.revenue.total + details.collections_total).toBe(summary.payments.total);
 
-    expect(details.payments.map((p) => [p.amount, p.kind])).toEqual([
-      [1000, 'revenue'],
-      [500, 'revenue'],
-      [-100, 'revenue'],
-      [300, 'collection'],
-      [200, 'collection'],
-      [700, 'revenue'],
-    ]);
+    // revenue = ALL payments of the shift = the card total
+    expect(details.revenue).toEqual({
+      cash: 1200,
+      instapay: 500,
+      vodafone_cash: 900,
+      total: 2600,
+    });
+    expect(details.revenue.total).toBe(summary.payments.total);
+
+    expect(details.expenses_total).toBe(200);
+    expect(details.net).toBe(details.revenue.total - details.expenses_total);
+    expect(details.net).toBe(2400);
+
+    // debts = remaining of ALL checked_in reservations (incl. earlier-shift stays)
+    expect(details.debts_total).toBe(4410);
+
+    // the old collections concept is gone
+    expect(details.collections_total).toBeUndefined();
+    expect(details.payments.map((p) => p.amount)).toEqual([1000, 500, -100, 300, 200, 700]);
+    details.payments.forEach((p) => expect(p.kind).toBeUndefined());
 
     const { pdfBuffer, sha256 } = await generateShiftReportPdf({
       ...summary,
@@ -229,7 +243,7 @@ describe('Shift Report Details: Revenue vs Collections', () => {
     expect(sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test('treats payment on reservation with null check_in_shift_id as revenue without throwing', async () => {
+  test('payment on reservation with null check_in_shift_id is counted in revenue without throwing', async () => {
     const rNull = await makeRes(null, 99);
     await Payment.create({
       reservation_id: rNull._id,
@@ -247,7 +261,10 @@ describe('Shift Report Details: Revenue vs Collections', () => {
     warnSpy.mockRestore();
 
     expect(details.revenue.total).toBe(450);
-    expect(details.collections_total).toBe(0);
-    expect(details.payments[0].kind).toBe('revenue');
+    expect(details.revenue.total).toBe(summary.payments.total);
+    expect(details.net).toBe(450);
+    expect(details.debts_total).toBe(0); // the reservation is 'confirmed', not 'checked_in'
+    expect(details.collections_total).toBeUndefined();
+    expect(details.payments[0].kind).toBeUndefined();
   });
 });
