@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const { DateTime } = require('luxon');
-const { GuestSurvey, Reservation } = require('../../db/models');
+const { GuestSurvey, Reservation, Shift } = require('../../db/models');
 const { E } = require('../../utils/errors');
 const { sanitizeText } = require('../../utils/arabic');
 const { isObjectId } = require('../../utils/ids');
@@ -35,6 +35,38 @@ function toSurveyDto(s) {
 function todayRange(now) {
   const d = DateTime.fromJSDate(now, { zone: ZONE });
   return { start: d.startOf('day').toJSDate(), end: d.endOf('day').toJSDate() };
+}
+
+async function eligibleStayFilter(now, extra = {}) {
+  const { start, end } = todayRange(now);
+  const yesterday = DateTime.fromJSDate(now, { zone: ZONE }).minus({ days: 1 }).toFormat('yyyy-MM-dd');
+  const todayShifts = await Shift.find({
+    $or: mongoose.trusted([
+      { shift_date: cairoDate(now) },
+      { shift_date: yesterday, shift_type: 'night' },
+    ]),
+  })
+    .select('_id')
+    .lean();
+  const shiftIds = todayShifts.map((s) => s._id);
+
+  const branches = [
+    {
+      check_out_at: mongoose.trusted({ $gte: start, $lte: end }),
+      status: mongoose.trusted({ $in: ['checked_in', 'checked_out'] }),
+    },
+  ];
+  if (shiftIds.length) {
+    branches.push({
+      status: 'checked_out',
+      check_out_shift_id: mongoose.trusted({ $in: shiftIds }),
+    });
+  }
+
+  return {
+    ...extra,
+    $or: mongoose.trusted(branches),
+  };
 }
 
 function validateBody(body) {
@@ -75,18 +107,11 @@ async function createSurvey({ body, staff, shift, ip, now }) {
   const rid = body && body.reservation_id;
   if (!isObjectId(rid)) throw E.notFound('Stay not found.');
 
-  const reservation = await Reservation.findById(rid)
+  const filter = await eligibleStayFilter(now, { _id: rid });
+  const reservation = await Reservation.findOne(filter)
     .populate('guest_id', 'name')
     .populate('room_id', 'room_number room_type');
-  const { start, end } = todayRange(now);
-  const isToday = reservation && reservation.check_out_at >= start && reservation.check_out_at <= end;
-  if (
-    !reservation ||
-    !reservation.guest_id ||
-    !reservation.room_id ||
-    !['checked_in', 'checked_out'].includes(reservation.status) ||
-    !isToday
-  ) {
+  if (!reservation || !reservation.guest_id || !reservation.room_id) {
     throw E.notFound('Stay not found.');
   }
 
@@ -143,11 +168,8 @@ async function listSurveys({ q, page = 1, limit = 20 }) {
 }
 
 async function listDepartingStays({ now }) {
-  const { start, end } = todayRange(now);
-  const reservations = await Reservation.find({
-    check_out_at: mongoose.trusted({ $gte: start, $lte: end }),
-    status: mongoose.trusted({ $in: ['checked_in', 'checked_out'] }),
-  })
+  const filter = await eligibleStayFilter(now);
+  const reservations = await Reservation.find(filter)
     .populate('guest_id', 'name')
     .populate('room_id', 'room_number room_type')
     .sort({ check_out_at: 1 })
