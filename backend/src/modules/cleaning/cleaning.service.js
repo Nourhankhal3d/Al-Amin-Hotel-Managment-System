@@ -6,6 +6,7 @@ const { paginate } = require('../../utils/paginate');
 const { sanitizeText } = require('../../utils/arabic');
 const { audit } = require('../audit/audit.service');
 const { recomputeRoomStatus } = require('../rooms/room.status');
+const { OUT_OF_SERVICE } = require('../rooms/room.constants');
 const { toCleaningTaskDto } = require('./cleaning.dto');
 
 async function createCleaningTask({ room_id, priority, cleaner_name, notes, staff, shift, now, ip }) {
@@ -40,6 +41,9 @@ async function createCleaningTask({ room_id, priority, cleaner_name, notes, staf
           'A cleaning task cannot be created while the room is occupied',
           'INVALID_STATUS_TRANSITION'
         );
+      }
+      if (OUT_OF_SERVICE.includes(fresh.status)) {
+        throw E.conflict('Room is out of service', 'INVALID_STATUS_TRANSITION');
       }
 
       const [created] = await CleaningTask.create(

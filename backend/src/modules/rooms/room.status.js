@@ -11,7 +11,8 @@ const mongoose = require('mongoose');
 // - غير كده => available
 async function recomputeRoomStatus({ roomId, staff, shift, now, ip, session, note }) {
   const room = await Room.findById(roomId).session(session);
-  if (!room || room.status === 'occupied') return null;
+  // out-of-service rooms are never changed automatically
+  if (!room || ['occupied', 'under_renovation', 'storage'].includes(room.status)) return null;
 
     const openMaintenance = await MaintenanceIssue.exists({
     room_id: room._id,

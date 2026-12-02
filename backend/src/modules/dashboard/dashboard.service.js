@@ -7,7 +7,7 @@ async function getDashboard(authSession, now) {
   const rooms = await Room.find({}).select('status').lean();
   const statusMap = await deriveStatuses(rooms, now);
 
-  const roomsByStatus = { available: 0, reserved: 0, occupied: 0, cleaning: 0, maintenance: 0 };
+  const roomsByStatus = { available: 0, reserved: 0, occupied: 0, cleaning: 0, maintenance: 0, under_renovation: 0, storage: 0 };
   for (const s of statusMap.values()) roomsByStatus[s] += 1;
 
   // الأعطال المفتوحة من كل الورديات

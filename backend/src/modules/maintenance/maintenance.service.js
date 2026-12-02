@@ -6,6 +6,7 @@ const { paginate } = require('../../utils/paginate');
 const { sanitizeText } = require('../../utils/arabic');
 const { audit } = require('../audit/audit.service');
 const { recomputeRoomStatus } = require('../rooms/room.status');
+const { OUT_OF_SERVICE } = require('../rooms/room.constants');
 const { toMaintenanceIssueDto } = require('./maintenance.dto');
 
 async function createMaintenanceIssue({ room_id, problem, priority, notes, staff, shift, now, ip }) {
@@ -18,6 +19,9 @@ async function createMaintenanceIssue({ room_id, problem, priority, notes, staff
   }
   if (!room) {
     throw E.notFound('Room not found');
+  }
+  if (OUT_OF_SERVICE.includes(room.status)) {
+    throw E.conflict('Room is out of service', 'INVALID_STATUS_TRANSITION');
   }
 
   const cleanProblem = sanitizeText(problem);

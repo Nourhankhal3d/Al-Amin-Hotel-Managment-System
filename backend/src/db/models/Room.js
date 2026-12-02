@@ -10,8 +10,14 @@ const roomSchema = new Schema(
     },
     room_type: {
       type: String,
-      required: true,
       trim: true,
+      default: null,
+    },
+    capacity: {
+      type: Number,
+      min: 2,
+      max: 4,
+      default: null,
     },
     description: {
       type: String,
@@ -19,9 +25,6 @@ const roomSchema = new Schema(
       trim: true,
     },
     floor: {
-      type: Number,
-    },
-        floor: {
       type: Number,
     },
     view: {
@@ -41,7 +44,7 @@ const roomSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ['available', 'occupied', 'cleaning', 'maintenance'],
+      enum: ['available', 'occupied', 'cleaning', 'maintenance', 'under_renovation', 'storage'],
       default: 'available',
     },
   },

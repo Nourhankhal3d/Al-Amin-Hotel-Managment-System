@@ -24,13 +24,13 @@ function todayRange(now = new Date()) {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // ---------- أداة 1: الغرف بأي حالة وتفاصيل غرفة ----------
-const ROOM_STATUSES = ['available', 'reserved', 'occupied', 'cleaning', 'maintenance'];
+const ROOM_STATUSES = ['available', 'reserved', 'occupied', 'cleaning', 'maintenance', 'under_renovation', 'storage'];
 
 const getRooms = {
   declaration: {
     name: 'get_rooms',
     description:
-      'Returns hotel rooms with their current status (available, reserved, occupied, cleaning, maintenance) and the count of rooms per status. Use it for questions about available rooms, occupied rooms, rooms under cleaning or maintenance, or the details of one room by its number. When a room_number is given and that room is occupied, the current guest name is included.',
+      'Returns hotel rooms with their current status (available, reserved, occupied, cleaning, maintenance, under_renovation, storage) and the count of rooms per status. Use it for questions about available rooms, occupied rooms, rooms under cleaning, maintenance, under_renovation, or storage, or the details of one room by its number. When a room_number is given and that room is occupied, the current guest name is included.',
     parameters: {
       type: 'object',
       properties: {
@@ -53,7 +53,7 @@ const getRooms = {
     async run(args = {}, mask = hideGuests) {
     const { data } = await listRooms({ page: 1, limit: 100 }, new Date());
 
-    const counts = { available: 0, reserved: 0, occupied: 0, cleaning: 0, maintenance: 0 };
+    const counts = { available: 0, reserved: 0, occupied: 0, cleaning: 0, maintenance: 0, under_renovation: 0, storage: 0 };
     for (const r of data) {
       if (Object.hasOwn(counts, r.status)) counts[r.status] += 1;
     }

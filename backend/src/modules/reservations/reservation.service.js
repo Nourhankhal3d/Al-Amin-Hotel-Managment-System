@@ -20,6 +20,7 @@ const { AUDIT } = require('../audit/audit.actions');
 const { computeTotal } = require('./reservation.calc');
 const { toReservationDto, toReservationDetailDto } = require('./reservation.dto');
 const { paginate } = require('../../utils/paginate');
+const { OUT_OF_SERVICE } = require('../rooms/room.constants');
 
 const isDuplicateKey = (err) => err && err.code === 11000;
 
@@ -49,6 +50,9 @@ async function createReservation({ guest_id, room_id, check_in, check_out, early
   // c. الغرفة في الصيانة
   if (room.status === 'maintenance') {
     throw E.conflict('Room is under maintenance');
+  }
+  if (OUT_OF_SERVICE.includes(room.status)) {
+    throw E.conflict('Room is not available');
   }
 
   // d. الوقت المخزّن دايمًا 12:00 ظهرًا بتوقيت القاهرة
@@ -448,6 +452,12 @@ async function checkOut({ reservation_id, staff, shift, ip, now }) {
       if (roomUpd.modifiedCount !== 1) {
         throw E.conflict('Room is not occupied');
       }
+
+      const today = stayDay(now);
+      await RoomNight.deleteMany(
+        { reservation_id: reservation._id, day: mongoose.trusted({ $gte: today }) },
+        { session }
+      );
 
       await RoomStatusHistory.create(
         [
