@@ -73,6 +73,7 @@ export interface UpdateRoomInput {
 
 export interface WalkInInput {
   roomId: string;
+  guestId?: string;
   guest: { name: string; phone: string; idNumber: string };
   checkIn: string;
   checkOut: string;

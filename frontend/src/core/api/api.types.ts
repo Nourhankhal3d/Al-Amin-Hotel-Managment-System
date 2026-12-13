@@ -23,6 +23,7 @@ export interface ApiErrorBody {
   error: {
     code: ErrorCode;
     message: string;
+    guest_id?: string;
   };
 }
 

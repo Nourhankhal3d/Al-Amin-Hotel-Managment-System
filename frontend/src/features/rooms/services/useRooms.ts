@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { checkOutReservation, createWalkIn, getCurrentStay, getRoom, getRooms, recordPayment, roomQueryKeys, saveRoom } from './rooms.api';
+import {
+  createRoomCleaningTask,
+  createRoomMaintenanceIssue,
+  type CreateCleaningTaskInput,
+  type CreateMaintenanceIssueInput,
+} from './roomExtras.api';
 import type { Language } from '../../../core/i18n';
 import type { CheckOutInput, RecordPaymentInput, RoomFilters, UpdateRoomInput, WalkInInput } from '../types/room.types';
 import { ROOM_PAGE_SIZE } from '../constants/roomOptions';
@@ -84,4 +90,12 @@ export function useRecordPayment() {
 
 export function useCheckOut() {
   return useRoomMutation<CheckOutInput>(checkOutReservation);
+}
+
+export function useCreateRoomCleaningTask() {
+  return useRoomMutation<CreateCleaningTaskInput>(createRoomCleaningTask);
+}
+
+export function useCreateRoomMaintenanceIssue() {
+  return useRoomMutation<CreateMaintenanceIssueInput>(createRoomMaintenanceIssue);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BedDouble, UserPlus } from 'lucide-react';
+import { BedDouble, User } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Drawer } from '../../../components/ui/Drawer';
 import { Select } from '../../../components/ui/Select';
@@ -7,11 +7,12 @@ import { Timeline } from '../../../components/common/Timeline';
 import type { Language } from '../../../core/i18n';
 import { getTranslation } from '../../../core/i18n';
 import { formatRelativeTime } from '../../../utils/date';
-import { formatNumber } from '../../../utils/format';
+import { formatCurrency, formatNumber } from '../../../utils/format';
 import { ROOM_STATUS_TRANSITIONS } from '../constants/roomOptions';
 import type { Room, RoomStatus } from '../types/room.types';
 import { RoomStatusBadge } from './RoomStatusBadge';
 import { RoomExtrasSections } from './RoomExtrasSections';
+import { RoomQuickActions } from './RoomQuickActions';
 import { CurrentStaySection } from './CurrentStaySection';
 import './RoomDetailsDrawer.css';
 
@@ -65,9 +66,12 @@ export function RoomDetailsDrawer({
     formatNumber(Number(room.number), language),
   );
 
-  const viewDescription = t('rooms.drawer.viewOn')
-    .replace('{floor}', t(`rooms.floor.${room.floor}`))
-    .replace('{view}', t(`rooms.views.${room.view}`));
+  const floorNumber = formatNumber(room.floor, language);
+  const summarySubtitle = room.pricePerNight !== undefined && room.type !== null
+    ? t('rooms.drawer.summarySubtitle')
+        .replace('{floor}', floorNumber)
+        .replace('{price}', formatCurrency(room.pricePerNight, language))
+    : t('rooms.drawer.summaryFloorOnly').replace('{floor}', floorNumber);
 
   return (
     <Drawer
@@ -79,15 +83,15 @@ export function RoomDetailsDrawer({
       className="room-details-drawer"
       footer={(
         <div className="room-details-drawer__footer">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            {t('rooms.drawer.cancel')}
-          </Button>
           <Button
             type="button"
             disabled={!changed || isSaving}
             onClick={() => onSave(currentStatus, draftNotes)}
           >
             {t('rooms.drawer.saveChanges')}
+          </Button>
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {t('rooms.drawer.cancel')}
           </Button>
         </div>
       )}
@@ -98,7 +102,7 @@ export function RoomDetailsDrawer({
         </span>
         <div>
           <strong>{room.type ? t(`rooms.type.${room.type}`) : t('rooms.status.storage')}</strong>
-          <span>{viewDescription}</span>
+          <span>{summarySubtitle}</span>
         </div>
         <RoomStatusBadge status={currentStatus} language={language} />
       </section>
@@ -111,7 +115,7 @@ export function RoomDetailsDrawer({
             disabled={changed || isSaving}
             onClick={() => onWalkIn(room)}
           >
-            <UserPlus aria-hidden="true" />
+            <User aria-hidden="true" />
             {t('rooms.walkIn.title')}
           </Button>
           {changed && (
@@ -122,10 +126,6 @@ export function RoomDetailsDrawer({
         </section>
       )}
 
-      {room.status === 'occupied' && (
-        <CurrentStaySection room={room} language={language} onCheckedOut={onClose} />
-      )}
-      
       <div className="room-details-drawer__status-select">
         <Select
           label={t('rooms.drawer.newStatus')}
@@ -150,16 +150,22 @@ export function RoomDetailsDrawer({
           <strong>{room.type ? t(`rooms.type.${room.type}`) : t('rooms.status.storage')}</strong>
         </div>
         <div>
-          <span>{t('rooms.capacity.label')}</span>
-          <strong>{capacityText}</strong>
-        </div>
-        <div>
           <span>{t('rooms.drawer.lastUpdated')}</span>
           <strong>{formatRelativeTime(room.updatedAt, language)}</strong>
         </div>
+        <div>
+          <span>{t('rooms.capacity.label')}</span>
+          <strong>{capacityText}</strong>
+        </div>
       </section>
 
-      <RoomExtrasSections roomId={room.id} language={language} />
+      <RoomExtrasSections room={room} language={language} />
+
+      <RoomQuickActions key={room.id} room={room} language={language} />
+
+      {room.status === 'occupied' && (
+        <CurrentStaySection room={room} language={language} onCheckedOut={onClose} />
+      )}
 
       <section className="room-details-drawer__section">
         <label

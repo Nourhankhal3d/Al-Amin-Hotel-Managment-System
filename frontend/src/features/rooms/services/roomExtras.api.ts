@@ -30,7 +30,9 @@ export interface RoomCleaningInfo {
   cleanerName: string | null;
   priority: ExtraPriority;
   status: 'pending' | 'done';
+  notes: string | null;
   assignedDate: string;
+  finishedDate: string | null;
 }
 
 export interface RoomMaintenanceInfo {
@@ -76,8 +78,10 @@ interface ApiCleaningTask {
   task_id: string;
   priority: ExtraPriority;
   status: 'pending' | 'done';
+  notes: string | null;
   cleaner_name: string | null;
   assigned_date: string;
+  finished_date: string | null;
 }
 
 interface ApiMaintenanceIssue {
@@ -136,7 +140,9 @@ async function getRoomCleaning(roomId: string): Promise<RoomCleaningInfo[]> {
     cleanerName: task.cleaner_name,
     priority: task.priority,
     status: task.status,
+    notes: task.notes ?? null,
     assignedDate: task.assigned_date,
+    finishedDate: task.finished_date ?? null,
   }));
 }
 
@@ -151,6 +157,38 @@ async function getRoomMaintenance(roomId: string): Promise<RoomMaintenanceInfo[]
     status: issue.status,
     createdDate: issue.created_date,
   }));
+}
+
+export interface CreateCleaningTaskInput {
+  roomId: string;
+  priority: ExtraPriority;
+}
+
+export interface CreateMaintenanceIssueInput {
+  roomId: string;
+  problem: string;
+  priority: ExtraPriority;
+}
+
+export async function createRoomCleaningTask(input: CreateCleaningTaskInput): Promise<unknown> {
+  return request('/cleaning-tasks', {
+    method: 'POST',
+    body: {
+      room_id: input.roomId,
+      priority: input.priority,
+    },
+  });
+}
+
+export async function createRoomMaintenanceIssue(input: CreateMaintenanceIssueInput): Promise<unknown> {
+  return request('/maintenance-issues', {
+    method: 'POST',
+    body: {
+      room_id: input.roomId,
+      problem: input.problem,
+      priority: input.priority,
+    },
+  });
 }
 
 export async function getRoomExtras(roomId: string): Promise<RoomExtras> {

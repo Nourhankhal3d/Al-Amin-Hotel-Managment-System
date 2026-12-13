@@ -53,6 +53,7 @@ function toApiError(error: unknown): ApiError {
       body?.error?.code ?? 'UNKNOWN_ERROR',
       err.response.status,
       Number.isFinite(retryAfter) ? retryAfter : undefined,
+      body?.error?.guest_id,
     );
   }
 

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { guestSurveysHandlers } from './guestSurveys.handler';
 import type { RoomStatus } from '../../types/common.types';
+import { addDays } from '../../features/rooms/utils/walkInDates';
 
 // شكل الغرفة كما يرجعه الـ API (معرّف هنا عشان الـ mocks ماتعتمدش على types الـ features)
 interface Room {
@@ -161,9 +162,10 @@ function errorResponse(
   code: string,
   message: string,
   status: number,
+  extra: Record<string, unknown> = {},
 ) {
   return HttpResponse.json(
-    { error: { code, message } },
+    { error: { code, message, ...extra } },
     { status },
   );
 }
@@ -217,8 +219,44 @@ const newId = () => nextId++;
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 const PAYMENT_METHODS = ['cash', 'instapay', 'vodafone_cash'];
 
+function isPaymentMethod(value: string | undefined): value is Payment['payment_method'] {
+  return value !== undefined && PAYMENT_METHODS.includes(value);
+}
+
 // الحجز التجريبي رقم 55: إجماليه 4500 (السيرفر هو اللي بيحسب الإجمالي، مش العميل)
 const RESERVATION_TOTALS: Record<string, number> = { '55': 4500 };
+
+const mockGuests: Record<string, { guest_id: string; name: string; phone: string; id_number: string }> = {
+  '7': { guest_id: '7', name: 'محمود حسن', phone: '+201001234567', id_number: '**********4567' },
+};
+const mockGuestIdNumbers: Record<string, string> = { '7': 'DEMO1234567' };
+
+const mockReservations = [
+  {
+    reservation_id: '55',
+    guest_id: '7',
+    room_id: '104',
+    check_in: '2026-10-08T12:00:00+03:00',
+    check_out: '2026-10-23T12:00:00+03:00',
+    reservation_date: '2026-10-08T11:00:00+03:00',
+    status: 'checked_in',
+    half_day_extensions: 0,
+    early_arrival: false,
+    check_in_staff_id: '1',
+    check_in_shift_id: '41',
+    check_out_staff_id: null as string | null,
+    check_out_shift_id: null as string | null,
+  },
+];
+
+function toReservationDto(r: (typeof mockReservations)[number]) {
+  const totals = reservationTotals(r.reservation_id) ?? {
+    total_amount: 0,
+    paid_amount: 0,
+    remaining_amount: 0,
+  };
+  return { ...r, ...totals };
+}
 
 function reservationTotals(reservationId: string) {
   const total = RESERVATION_TOTALS[reservationId];
@@ -231,6 +269,42 @@ function reservationTotals(reservationId: string) {
     paid_amount: Math.round(paid * 100) / 100,
     remaining_amount: Math.round((total - paid) * 100) / 100,
   };
+}
+
+function findRoomByParam(roomParam: string | number | undefined) {
+  if (roomParam === undefined || roomParam === null || String(roomParam).trim() === '') {
+    return undefined;
+  }
+  const value = String(roomParam);
+  return rooms.find((r) => String(r.room_id) === value || r.room_number === value);
+}
+
+function recomputeMockRoomStatus(room: Room, note: string) {
+  if (['occupied', 'under_renovation', 'storage'].includes(room.status)) return;
+  const roomId = String(room.room_id);
+  const openMaintenance = maintenanceIssues.some(
+    (issue) => issue.room_id === roomId && issue.status !== 'resolved',
+  );
+  const pendingCleaning = cleaningTasks.some(
+    (task) => task.room_id === roomId && task.status === 'pending',
+  );
+  const target: Room['status'] = openMaintenance
+    ? 'maintenance'
+    : pendingCleaning
+      ? 'cleaning'
+      : 'available';
+  if (target === room.status) return;
+
+  room.status = target;
+  room.updated_at = now;
+  roomHistory.push({
+    history_id: newId(),
+    room_id: room.room_id,
+    status: target,
+    notes: note,
+    changed_at: now,
+    shift_id: mockShift.shift_id,
+  });
 }
 
 // أي كتابة: 403 في جلسة القراءة فقط، و409 بعد التسليم
@@ -285,7 +359,231 @@ type PaymentBody = {
   notes?: string;
 };
 
+type WalkInBody = {
+  guest_id?: string;
+  new_guest?: { name?: string; phone?: string; id_number?: string };
+  room_id?: string | number;
+  check_in?: string;
+  check_out?: string;
+  early_arrival?: boolean;
+  payment?: { amount?: number; payment_method?: string; notes?: string };
+};
+
 const writeHandlers = [
+  http.post(`${API}/reservations/walk-in`, async ({ request }) => {
+    const blocked = guardWrite();
+    if (blocked) return blocked;
+
+    const key = request.headers.get('Idempotency-Key');
+    if (!key || key.length < 8 || key.length > 100) {
+      return errorResponse('VALIDATION_ERROR', 'The Idempotency-Key header (8-100 chars) is required.', 400);
+    }
+
+    const bodyText = await request.text();
+    const saved = idempotencyStore.get(key);
+    if (saved) {
+      if (saved.bodyText !== bodyText) {
+        return errorResponse('CONFLICT', 'This Idempotency-Key was already used with a different body.', 409);
+      }
+      return HttpResponse.json(saved.payload, {
+        status: saved.status,
+        headers: { 'Idempotent-Replayed': 'true' },
+      });
+    }
+
+    let body: WalkInBody;
+    try {
+      body = JSON.parse(bodyText) as WalkInBody;
+    } catch {
+      return errorResponse('VALIDATION_ERROR', 'Invalid JSON body.', 400);
+    }
+
+    if (Boolean(body.guest_id) === Boolean(body.new_guest)) {
+      return errorResponse('VALIDATION_ERROR', 'Send exactly one of guest_id or new_guest.', 400);
+    }
+    if (!body.payment) return errorResponse('VALIDATION_ERROR', 'payment is required.', 400);
+
+    const room = findRoomByParam(body.room_id);
+    if (!room) return errorResponse('NOT_FOUND', 'Room not found.', 404);
+    if (room.status !== 'available') {
+      return errorResponse('CONFLICT', `Room is not available (current status: ${room.status}).`, 409);
+    }
+
+    if (!body.check_in || !body.check_out) {
+      return errorResponse('VALIDATION_ERROR', 'check_in and check_out must be valid dates.', 400);
+    }
+    const checkInDate = new Date(body.check_in);
+    const checkOutDate = new Date(body.check_out);
+    if (!Number.isFinite(checkInDate.getTime()) || !Number.isFinite(checkOutDate.getTime())) {
+      return errorResponse('VALIDATION_ERROR', 'check_in and check_out must be valid dates.', 400);
+    }
+    const cairoDate = (date: Date) => {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(date);
+      const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    };
+    const checkInDay = cairoDate(checkInDate);
+    const checkOutDay = cairoDate(checkOutDate);
+    const nights = Math.round(
+      (Date.parse(`${checkOutDay}T00:00:00Z`) - Date.parse(`${checkInDay}T00:00:00Z`)) / 86_400_000,
+    );
+    if (nights < 1) {
+      return errorResponse('VALIDATION_ERROR', 'check_out must be at least one day after check_in.', 400);
+    }
+
+    const currentTime = new Date();
+    const currentParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(currentTime);
+    const currentHour = Number(currentParts.find((part) => part.type === 'hour')?.value);
+    const today = cairoDate(currentTime);
+    const stayDay = currentHour >= 12 ? today : addDays(today, -1);
+    if (checkInDay < stayDay) {
+      return errorResponse('VALIDATION_ERROR', 'check_in cannot be in the past.', 400);
+    }
+    if (checkInDay !== today) {
+      return errorResponse('CONFLICT', 'Too early: change the reservation dates first.', 409);
+    }
+    if (currentHour < 12 && body.early_arrival !== true) {
+      return errorResponse('CONFLICT', 'Guest arrived before scheduled time. Confirm early arrival to proceed.', 409);
+    }
+    if (currentHour >= 12 && body.early_arrival === true) {
+      return errorResponse('CONFLICT', 'Arrival is not early; do not send early_arrival: true.', 409);
+    }
+
+    let guestId = body.guest_id ? String(body.guest_id) : undefined;
+    let guest = guestId ? mockGuests[guestId] : undefined;
+    if (guestId && !guest) return errorResponse('NOT_FOUND', 'Guest not found.', 404);
+
+    let normalizedId = '';
+    if (body.new_guest) {
+      const name = body.new_guest.name?.trim() ?? '';
+      const phone = body.new_guest.phone?.trim() ?? '';
+      normalizedId = body.new_guest.id_number?.replace(/[\s-]/g, '').toUpperCase() ?? '';
+      if (!name) return errorResponse('VALIDATION_ERROR', 'Name is required.', 400);
+      if (!/^\+?\d{7,15}$/.test(phone)) {
+        return errorResponse('VALIDATION_ERROR', 'Invalid phone number.', 400);
+      }
+      if (!/^[A-Z0-9]{7,30}$/.test(normalizedId)) {
+        return errorResponse('VALIDATION_ERROR', 'Invalid ID number.', 400);
+      }
+      const duplicateGuestId = Object.entries(mockGuestIdNumbers)
+        .find(([, idNumber]) => idNumber === normalizedId)?.[0];
+      if (duplicateGuestId) {
+        return errorResponse(
+          'CONFLICT',
+          'A guest with this ID number already exists.',
+          409,
+          { guest_id: duplicateGuestId },
+        );
+      }
+      guestId = String(newId());
+      guest = {
+        guest_id: guestId,
+        name,
+        phone,
+        id_number: `${'*'.repeat(Math.max(0, normalizedId.length - 4))}${normalizedId.slice(-4)}`,
+      };
+    }
+    if (!guestId || !guest) return errorResponse('NOT_FOUND', 'Guest not found.', 404);
+
+    const paymentAmount = body.payment.amount;
+    const paymentMethod = body.payment.payment_method;
+    if (
+      typeof paymentAmount !== 'number'
+      || !Number.isFinite(paymentAmount)
+      || paymentAmount <= 0
+      || Math.round(paymentAmount * 100) / 100 !== paymentAmount
+    ) {
+      return errorResponse('VALIDATION_ERROR', 'payment.amount must be greater than 0 with at most 2 decimal places.', 400);
+    }
+    if (!isPaymentMethod(paymentMethod)) {
+      return errorResponse('VALIDATION_ERROR', 'Invalid payment method.', 400);
+    }
+    if ((body.payment.notes?.length ?? 0) > 500) {
+      return errorResponse('VALIDATION_ERROR', 'payment.notes must be at most 500 characters.', 400);
+    }
+
+    const earlyFee = currentHour < 3
+      ? room.price_per_night
+      : currentHour < 5
+        ? room.half_day_price
+        : 0;
+    const total = nights * room.price_per_night + earlyFee;
+    if (paymentAmount > total) {
+      return errorResponse('VALIDATION_ERROR', `payment.amount must not be more than the remaining amount (${total.toFixed(2)}).`, 400);
+    }
+
+    const createdAt = new Date().toISOString();
+    const reservationId = String(newId());
+    const paymentId = String(newId());
+    const payment: Payment = {
+      payment_id: paymentId,
+      reservation_id: reservationId,
+      staff_id: '1',
+      shift_id: String(mockShift.shift_id),
+      amount: paymentAmount,
+      payment_method: paymentMethod,
+      notes: body.payment.notes?.trim() || null,
+      payment_datetime: createdAt,
+      payment_verified: false,
+      reversal_of_payment_id: null,
+    };
+    const reservation = {
+      reservation_id: reservationId,
+      guest_id: guestId,
+      room_id: String(room.room_id),
+      check_in: body.check_in,
+      check_out: body.check_out,
+      reservation_date: createdAt,
+      status: 'checked_in',
+      half_day_extensions: 0,
+      early_arrival: body.early_arrival === true,
+      check_in_staff_id: '1',
+      check_in_shift_id: String(mockShift.shift_id),
+      check_out_staff_id: null,
+      check_out_shift_id: null,
+    };
+    const payload = {
+      ...reservation,
+      total_amount: total,
+      paid_amount: paymentAmount,
+      remaining_amount: Math.round((total - paymentAmount) * 100) / 100,
+      guest,
+      room,
+      payments: [payment],
+    };
+
+    mockReservations.push(reservation);
+    RESERVATION_TOTALS[reservationId] = total;
+    payments.unshift(payment);
+    if (body.new_guest && guest) {
+      mockGuests[guest.guest_id] = guest;
+      mockGuestIdNumbers[guest.guest_id] = normalizedId;
+    }
+    room.status = 'occupied';
+    room.current_guest_name = guest?.name ?? null;
+    room.updated_at = createdAt;
+    roomHistory.push({
+      history_id: newId(),
+      room_id: room.room_id,
+      status: 'occupied',
+      notes: 'Walk-in guest checked in',
+      changed_at: createdAt,
+      shift_id: mockShift.shift_id,
+    });
+
+    idempotencyStore.set(key, { bodyText, status: 201, payload });
+    return HttpResponse.json(payload, { status: 201 });
+  }),
+
   // ---- read_only: لو مفعّلة، الاستجابات دي بتحل محل العادية. لو لأ، بنكمّل للـ handler اللي بعدها ----
   http.post(`${API}/auth/login`, () => {
     if (READ_ONLY) {
@@ -399,7 +697,7 @@ const writeHandlers = [
     if (blocked) return blocked;
 
     const body = (await request.json().catch(() => ({}))) as {
-      room_id?: number;
+      room_id?: string | number;
       priority?: string;
       cleaner_name?: string;
       notes?: string;
@@ -412,23 +710,40 @@ const writeHandlers = [
         400,
       );
     }
-    if (!rooms.some((r) => r.room_id === body.room_id)) {
+    const room = findRoomByParam(body.room_id);
+    if (!room) {
       return errorResponse('NOT_FOUND', 'Room not found.', 404);
     }
+    if (room.status === 'occupied') {
+      return errorResponse(
+        'INVALID_STATUS_TRANSITION',
+        'A cleaning task cannot be created while the room is occupied.',
+        409,
+      );
+    }
+    if (room.status === 'under_renovation' || room.status === 'storage') {
+      return errorResponse(
+        'INVALID_STATUS_TRANSITION',
+        'Room is out of service.',
+        409,
+      );
+    }
 
+    const cleanerName = body.cleaner_name?.trim() || null;
     const task: CleaningTask = {
       task_id: String(newId()),
-      room_id: String(body.room_id),
+      room_id: String(room.room_id),
       priority: body.priority as CleaningTask['priority'],
       status: 'pending',
-      notes: body.notes ?? null,
-      cleaner_name: body.cleaner_name ?? null,
+      notes: body.notes?.trim() || null,
+      cleaner_name: cleanerName,
       assigned_date: now,
       finished_date: null,
       shift_id: String(mockShift.shift_id),
-      assigned_by_staff_id: '1',
+      assigned_by_staff_id: cleanerName ? '1' : null,
     };
-    cleaningTasks.push(task);
+    cleaningTasks.unshift(task);
+    recomputeMockRoomStatus(room, 'Cleaning request created');
     return HttpResponse.json(task, { status: 201 });
   }),
 
@@ -478,15 +793,17 @@ const writeHandlers = [
     if (blocked) return blocked;
 
     const body = (await request.json().catch(() => ({}))) as {
-      room_id?: number;
+      room_id?: string | number;
       problem?: string;
       priority?: string;
       notes?: string;
     };
 
+    const problem = body.problem?.trim() ?? '';
     if (
       !body.room_id ||
-      !body.problem?.trim() ||
+      !problem ||
+      problem.length > 300 ||
       !body.priority ||
       !PRIORITIES.includes(body.priority)
     ) {
@@ -496,23 +813,32 @@ const writeHandlers = [
         400,
       );
     }
-    if (!rooms.some((r) => r.room_id === body.room_id)) {
+    const room = findRoomByParam(body.room_id);
+    if (!room) {
       return errorResponse('NOT_FOUND', 'Room not found.', 404);
+    }
+    if (room.status === 'under_renovation' || room.status === 'storage') {
+      return errorResponse(
+        'INVALID_STATUS_TRANSITION',
+        'Room is out of service.',
+        409,
+      );
     }
 
     const issue: MaintenanceIssue = {
       issue_id: String(newId()),
-      room_id: String(body.room_id),
-      problem: body.problem,
+      room_id: String(room.room_id),
+      problem,
       priority: body.priority as MaintenanceIssue['priority'],
       status: 'open',
-      notes: body.notes ?? null,
+      notes: body.notes?.trim() || null,
       created_date: now,
       resolved_date: null,
       shift_id: String(mockShift.shift_id),
       staff_id: '1',
     };
-    maintenanceIssues.push(issue);
+    maintenanceIssues.unshift(issue);
+    recomputeMockRoomStatus(room, 'Maintenance issue reported');
     return HttpResponse.json(issue, { status: 201 });
   }),
 
@@ -596,10 +922,10 @@ const writeHandlers = [
     if (blocked) return blocked;
 
     const key = request.headers.get('Idempotency-Key');
-    if (!key) {
+    if (!key || key.length < 8 || key.length > 100) {
       return errorResponse(
         'VALIDATION_ERROR',
-        'The Idempotency-Key header is required.',
+        'The Idempotency-Key header (8-100 chars) is required.',
         400,
       );
     }
@@ -627,15 +953,38 @@ const writeHandlers = [
       return errorResponse('VALIDATION_ERROR', 'Invalid JSON body.', 400);
     }
 
-    if (!body.reservation_id && !body.room_id) {
+    let reservation: (typeof mockReservations)[number] | undefined;
+    if (body.reservation_id) {
+      reservation = mockReservations.find((r) => r.reservation_id === String(body.reservation_id));
+      if (!reservation) return errorResponse('NOT_FOUND', 'Reservation not found.', 404);
+    } else if (body.room_id) {
+      const room = findRoomByParam(body.room_id);
+      if (!room) return errorResponse('NOT_FOUND', 'Reservation not found.', 404);
+      const matches = mockReservations.filter(
+        (r) => r.room_id === String(room.room_id) && ['checked_in', 'confirmed'].includes(r.status),
+      );
+      if (matches.length === 0) return errorResponse('NOT_FOUND', 'Reservation not found.', 404);
+      if (matches.length > 1) {
+        return errorResponse(
+          'AMBIGUOUS_RESERVATION',
+          'More than one reservation matches this room. Send reservation_id.',
+          409,
+        );
+      }
+      reservation = matches[0];
+    } else {
       return errorResponse(
         'VALIDATION_ERROR',
-        'reservation_id or room_id is required in the mock.',
+        'reservation_id or room_id is required.',
         400,
       );
     }
-    const resId = String(body.reservation_id ?? 55);
-    const totals = reservationTotals(resId);
+
+    if (!['confirmed', 'checked_in'].includes(reservation.status)) {
+      return errorResponse('CONFLICT', 'Reservation is not open for payments.', 409);
+    }
+
+    const totals = reservationTotals(reservation.reservation_id);
     if (!totals) return errorResponse('NOT_FOUND', 'Reservation not found.', 404);
 
     if (
@@ -646,9 +995,17 @@ const writeHandlers = [
     }
     if (
       typeof body.amount !== 'number' ||
+      !Number.isFinite(body.amount) ||
       body.amount <= 0 ||
-      body.amount > totals.remaining_amount
+      Math.round(body.amount * 100) / 100 !== body.amount
     ) {
+      return errorResponse(
+        'VALIDATION_ERROR',
+        'amount must be greater than 0 with at most 2 decimal places.',
+        400,
+      );
+    }
+    if (Math.round(body.amount * 100) > Math.round(totals.remaining_amount * 100)) {
       return errorResponse(
         'VALIDATION_ERROR',
         `amount must be greater than 0 and not more than the remaining amount (${totals.remaining_amount.toFixed(2)}).`,
@@ -656,10 +1013,9 @@ const writeHandlers = [
       );
     }
 
-    const resolvedResId = String(body.reservation_id ?? 55);
     const payment: Payment = {
       payment_id: String(newId()),
-      reservation_id: resolvedResId,
+      reservation_id: reservation.reservation_id,
       staff_id: '1',
       shift_id: String(mockShift.shift_id),
       amount: body.amount,
@@ -669,9 +1025,9 @@ const writeHandlers = [
       payment_verified: false,
       reversal_of_payment_id: null,
     };
-    payments.push(payment);
+    payments.unshift(payment);
 
-    const after = reservationTotals(resolvedResId);
+    const after = reservationTotals(reservation.reservation_id);
     const payload = {
       payment,
       paid_amount: after?.paid_amount ?? 0,
@@ -748,6 +1104,63 @@ export const handlers = [
     });
 
     return HttpResponse.json(paginate(filtered, request));
+  }),
+
+  http.get(`${API}/reservations`, ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get('status');
+    const roomParam = url.searchParams.get('room_id');
+    const guestId = url.searchParams.get('guest_id');
+    const checkInFrom = url.searchParams.get('check_in_from');
+    const checkInTo = url.searchParams.get('check_in_to');
+
+    const targetRoom = roomParam
+      ? rooms.find((r) => String(r.room_id) === roomParam || r.room_number === roomParam)
+      : undefined;
+
+    const filtered = mockReservations
+      .filter((r) => {
+        if (status && r.status !== status) return false;
+        if (guestId && r.guest_id !== guestId) return false;
+        if (roomParam) {
+          const targetId = targetRoom ? String(targetRoom.room_id) : null;
+          if (!targetId || r.room_id !== targetId) return false;
+        }
+        const checkInTime = Date.parse(r.check_in);
+        if (checkInFrom && checkInTime < Date.parse(checkInFrom)) return false;
+        if (checkInTo && checkInTime > Date.parse(checkInTo)) return false;
+        return true;
+      })
+      .map(toReservationDto);
+
+    return HttpResponse.json(paginate(filtered, request));
+  }),
+
+  http.get(`${API}/reservations/:reservation_id`, ({ params }) => {
+    const id = String(params.reservation_id);
+    const roomMatch = rooms.find((r) => String(r.room_id) === id || r.room_number === id);
+    const reservation =
+      mockReservations.find((r) => r.reservation_id === id) ??
+      (roomMatch
+        ? mockReservations.find((r) => r.room_id === String(roomMatch.room_id) && r.status === 'checked_in') ??
+          mockReservations.find((r) => r.room_id === String(roomMatch.room_id) && r.status === 'confirmed')
+        : undefined);
+
+    if (!reservation) {
+      return errorResponse('NOT_FOUND', 'Reservation not found.', 404);
+    }
+
+    const room = rooms.find((r) => String(r.room_id) === reservation.room_id) ?? null;
+    const guest = mockGuests[reservation.guest_id] ?? null;
+    const resPayments = payments
+      .filter((p) => p.reservation_id === reservation.reservation_id);
+
+    return HttpResponse.json({
+      ...toReservationDto(reservation),
+      guest,
+      room,
+      payments: resPayments,
+    });
   }),
 
   http.get(`${API}/cleaning-tasks`, ({ request }) => {

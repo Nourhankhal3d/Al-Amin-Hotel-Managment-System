@@ -142,11 +142,15 @@ export async function createWalkIn(input: WalkInInput): Promise<WalkInResult> {
     method: 'POST',
     idempotencyKey: input.idempotencyKey,
     body: {
-      new_guest: {
-        name: input.guest.name,
-        phone: input.guest.phone,
-        id_number: input.guest.idNumber,
-      },
+      ...(input.guestId
+        ? { guest_id: input.guestId }
+        : {
+            new_guest: {
+              name: input.guest.name,
+              phone: input.guest.phone,
+              id_number: input.guest.idNumber,
+            },
+          }),
       room_id: input.roomId,
       check_in: input.checkIn,
       check_out: input.checkOut,

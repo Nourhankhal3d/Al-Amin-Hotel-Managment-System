@@ -7,6 +7,7 @@ export class ApiError extends AppError {
     code: ErrorCode | ClientErrorCode,
     statusCode?: number,
     public readonly retryAfter?: number,
+    public readonly guestId?: string,
   ) {
     super(message, code, statusCode);
     this.name = 'ApiError';

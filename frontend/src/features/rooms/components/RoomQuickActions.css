@@ -1,0 +1,104 @@
+.room-quick-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.room-quick-actions__bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-muted);
+}
+
+.room-quick-actions__tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 4.5rem;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-primary-dark);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.room-quick-actions__tile svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.room-quick-actions__tile:hover:not(:disabled),
+.room-quick-actions__tile--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.room-quick-actions__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.room-quick-actions__form h4 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.room-quick-actions__field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.room-quick-actions__field small {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.room-quick-actions__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-control);
+  color: var(--color-danger);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+}
+
+.room-quick-actions__error svg {
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+
+.room-quick-actions__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.room-quick-actions__buttons .ui-button {
+  flex: 1;
+}
+
+@media (max-width: 30rem) {
+  .room-quick-actions__bar {
+    grid-template-columns: 1fr;
+  }
+}

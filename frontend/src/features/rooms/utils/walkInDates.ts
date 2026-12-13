@@ -33,6 +33,50 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
   return Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000);
 }
 
+export type WalkInEarlyFeeType = 'full' | 'half' | 'none';
+export type WalkInActiveRule = WalkInEarlyFeeType | 'free' | null;
+
+export interface WalkInPreview {
+  activeRule: WalkInActiveRule;
+  earlyFeeType: WalkInEarlyFeeType;
+  baseAmount: number | undefined;
+  earlyFee: number | undefined;
+  total: number | undefined;
+}
+
+// Preview only; the server total is authoritative.
+export function calculateWalkInPreview(
+  cairoHour: number,
+  days: number,
+  pricePerNight: number | undefined,
+  halfDayPrice: number | undefined,
+): WalkInPreview {
+  const activeRule: WalkInActiveRule = cairoHour < 3
+    ? 'full'
+    : cairoHour < 5
+      ? 'half'
+      : cairoHour < 12
+        ? 'free'
+        : null;
+  const earlyFeeType: WalkInEarlyFeeType = activeRule === 'full'
+    ? 'full'
+    : activeRule === 'half'
+      ? 'half'
+      : 'none';
+
+  if (pricePerNight === undefined) {
+    return { activeRule, earlyFeeType, baseAmount: undefined, earlyFee: undefined, total: undefined };
+  }
+
+  const baseAmount = days * pricePerNight;
+  const earlyFee = earlyFeeType === 'full'
+    ? pricePerNight
+    : earlyFeeType === 'half'
+      ? halfDayPrice ?? 0
+      : 0;
+  return { activeRule, earlyFeeType, baseAmount, earlyFee, total: baseAmount + earlyFee };
+}
+
 /** السيرفر بياخد التاريخ بس ويثبّت الساعة 12:00 بتوقيت القاهرة */
 export function toNoonIso(date: string): string {
   return `${date}T12:00:00+03:00`;
