@@ -3,12 +3,13 @@ const { getNow } = require('../../utils/clock');
 
 async function createMaintenanceIssue(req, res, next) {
   try {
-    const { room_id, problem, priority, notes } = req.body;
+    const { room_id, problem, priority, notes, technician_id } = req.body;
     const issue = await maintenanceService.createMaintenanceIssue({
       room_id,
       problem,
       priority,
       notes,
+      technician_id,
       staff: req.auth.staff,
       shift: req.shift,
       now: getNow(req),
@@ -22,15 +23,25 @@ async function createMaintenanceIssue(req, res, next) {
 
 async function listMaintenanceIssues(req, res, next) {
   try {
-    const { status, priority, room_id, page, limit } = req.query;
+    const { status, priority, room_id, technician_id, page, limit } = req.query;
     const result = await maintenanceService.listMaintenanceIssues({
       status,
       priority,
       room_id,
+      technician_id,
       page,
       limit,
     });
     res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listMaintenanceTechnicians(req, res, next) {
+  try {
+    const technicians = await maintenanceService.listMaintenanceTechnicians();
+    res.status(200).json({ data: technicians });
   } catch (err) {
     next(err);
   }
@@ -49,12 +60,13 @@ async function getMaintenanceIssue(req, res, next) {
 async function updateMaintenanceIssue(req, res, next) {
   try {
     const { issue_id } = req.params;
-    const { priority, notes, status } = req.body;
+    const { priority, notes, status, technician_id } = req.body;
     const issue = await maintenanceService.updateMaintenanceIssue({
       issueId: issue_id,
       priority,
       notes,
       status,
+      technician_id,
       staff: req.auth.staff,
       shift: req.shift,
       now: getNow(req),
@@ -69,6 +81,7 @@ async function updateMaintenanceIssue(req, res, next) {
 module.exports = {
   createMaintenanceIssue,
   listMaintenanceIssues,
+  listMaintenanceTechnicians,
   getMaintenanceIssue,
   updateMaintenanceIssue,
 };

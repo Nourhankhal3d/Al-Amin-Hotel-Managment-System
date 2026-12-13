@@ -33,13 +33,14 @@ export interface CleaningTaskUpdate {
 }
 
 // Page-only types (not sent to the backend)
-export type HousekeepingFilterName = 'status' | 'priority' | 'floor';
+export type HousekeepingFilterName = 'status' | 'priority' | 'floor' | 'cleaner';
 
 export interface HousekeepingFilters {
   q: string;
   status: CleaningTaskStatus | '';
   priority: Priority | '';
   floor: string;
+  cleaner: string;
   page: number;
 }
 

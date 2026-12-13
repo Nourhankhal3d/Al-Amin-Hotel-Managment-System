@@ -1022,6 +1022,10 @@ paths:
           in: query
           schema:
             type: string
+        - name: technician_id
+          in: query
+          schema:
+            type: string
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/AuthorizationHeader'
@@ -1043,6 +1047,31 @@ paths:
                     $ref: '#/components/schemas/Meta'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /maintenance-issues/technicians:
+    get:
+      tags: [Maintenance issues]
+      operationId: listMaintenanceTechnicians
+      summary: List active maintenance technicians
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationHeader'
+        - $ref: '#/components/parameters/TestTimeHeader'
+      responses:
+        '200':
+          description: Active maintenance technicians
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MaintenanceTechnician'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /maintenance-issues/{issue_id}:
     get:
       tags: [Maintenance issues]
@@ -2213,6 +2242,9 @@ components:
         notes:
           type: string
           maxLength: 500
+        technician_id:
+          type: string
+          nullable: true
     MaintenanceIssueUpdate:
       type: object
       minProperties: 1
@@ -2225,9 +2257,20 @@ components:
         status:
           type: string
           enum: [in_progress, resolved]
+        technician_id:
+          type: string
+          nullable: true
+    MaintenanceTechnician:
+      type: object
+      required: [staff_id, name]
+      properties:
+        staff_id:
+          type: string
+        name:
+          type: string
     MaintenanceIssue:
       type: object
-      required: [issue_id, room_id, problem, priority, status, created_date, shift_id, staff_id]
+      required: [issue_id, room_id, problem, priority, status, created_date, shift_id, staff_id, technician_id, technician_name]
       properties:
         issue_id:
           type: string
@@ -2255,6 +2298,12 @@ components:
         staff_id:
           type: string
           description: The receptionist who reported it.
+        technician_id:
+          type: string
+          nullable: true
+        technician_name:
+          type: string
+          nullable: true
     HandoverRequest:
       type: object
       properties:

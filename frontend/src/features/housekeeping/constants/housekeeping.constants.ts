@@ -10,6 +10,11 @@ export const HK_FETCH_LIMIT = 100;
 
 export const STATUS_OPTIONS: CleaningTaskStatus[] = ['pending', 'done'];
 export const PRIORITY_OPTIONS: Priority[] = ['low', 'medium', 'high', 'urgent'];
+export const CLEANER_FILTER_OPTIONS = [
+  { value: 'سارة', labelKey: 'hkCleanerSara' },
+  { value: 'أميرة', labelKey: 'hkCleanerAmira' },
+  { value: 'سميرة', labelKey: 'hkCleanerSamira' },
+] as const;
 
 export const STATUS_TONE: Record<CleaningTaskStatus, BadgeTone> = {
   pending: 'warning',

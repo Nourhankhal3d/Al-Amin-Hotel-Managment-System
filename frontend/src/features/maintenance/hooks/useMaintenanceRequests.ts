@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMaintenanceRequest,
   getMaintenanceRequests,
+  getMaintenanceTechnicians,
   getRoomNumbers,
   updateMaintenanceRequest,
 } from '../services/maintenance.api';
@@ -11,6 +12,7 @@ export const maintenanceKeys = {
   all: ['maintenance'] as const,
   requests: () => [...maintenanceKeys.all, 'requests'] as const,
   rooms: () => [...maintenanceKeys.all, 'rooms'] as const,
+  technicians: () => [...maintenanceKeys.all, 'technicians'] as const,
 };
 
 // Rooms rarely change during a shift, so the list is cached for a few minutes
@@ -20,6 +22,10 @@ export function useRoomNumbers() {
 
 export function useMaintenanceRequests() {
   return useQuery({ queryKey: maintenanceKeys.requests(), queryFn: getMaintenanceRequests });
+}
+
+export function useMaintenanceTechnicians() {
+  return useQuery({ queryKey: maintenanceKeys.technicians(), queryFn: getMaintenanceTechnicians });
 }
 
 export function useCreateMaintenanceRequest() {

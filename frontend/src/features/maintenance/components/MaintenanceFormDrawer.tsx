@@ -21,11 +21,11 @@ import {
   validateNewRequest,
 } from '../schemas/maintenanceRequest.schema';
 import type { NewRequestFormErrors, NewRequestFormValues } from '../schemas/maintenanceRequest.schema';
-import type { MaintenanceIssueCreate } from '../types/maintenance.types';
+import type { MaintenanceIssueCreate, MaintenanceTechnician } from '../types/maintenance.types';
 import './MaintenanceFormDrawer.css';
 
 const FORM_ID = 'maintenance-request-form';
-const FIELD_ORDER: Array<keyof NewRequestFormValues> = ['roomNumber', 'priority', 'problem', 'notes'];
+const FIELD_ORDER: Array<keyof NewRequestFormValues> = ['roomNumber', 'priority', 'technicianId', 'problem', 'notes'];
 
 interface MaintenanceFormDrawerProps {
   open: boolean;
@@ -33,12 +33,13 @@ interface MaintenanceFormDrawerProps {
   onClose: () => void;
   onSubmit: (body: MaintenanceIssueCreate) => void;
   isSaving: boolean;
+  technicians: MaintenanceTechnician[];
   /** Room numbers from GET /rooms (empty while loading) */
   roomOptions: string[];
 }
 
 // The parent remounts this component (via `key`) every time it opens, so the form always starts empty.
-export function MaintenanceFormDrawer({ open, language, onClose, onSubmit, isSaving, roomOptions }: MaintenanceFormDrawerProps) {
+export function MaintenanceFormDrawer({ open, language, onClose, onSubmit, isSaving, roomOptions, technicians }: MaintenanceFormDrawerProps) {
   const t = (key: string) => getTranslation(language, key);
   const baseId = useId();
   const fieldId = (field: keyof NewRequestFormValues) => `${baseId}-${field}`;
@@ -123,6 +124,16 @@ export function MaintenanceFormDrawer({ open, language, onClose, onSubmit, isSav
             disabled={isSaving}
           />
         </div>
+
+        <Select
+          id={fieldId('technicianId')}
+          label={t('mtTechnicianAssignment')}
+          value={values.technicianId}
+          placeholder={t('mtNoTechnicianSelected')}
+          options={technicians.map((technician) => ({ value: technician.staff_id, label: technician.name }))}
+          onChange={(next) => setField('technicianId', next)}
+          disabled={isSaving}
+        />
 
         <label className="maintenance-form__field">
           <span>{t('mtFormDescription')}</span>

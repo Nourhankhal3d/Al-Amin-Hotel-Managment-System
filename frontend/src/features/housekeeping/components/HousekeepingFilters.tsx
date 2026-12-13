@@ -3,6 +3,7 @@ import { Select } from '../../../components/ui/Select';
 import { getTranslation, type Language } from '../../../core/i18n';
 import { formatNumber } from '../../../utils/format';
 import {
+  CLEANER_FILTER_OPTIONS,
   PRIORITY_LABEL_KEY,
   PRIORITY_OPTIONS,
   STATUS_LABEL_KEY,
@@ -34,13 +35,22 @@ export function HousekeepingFilters({
 
   return (
     <FilterBar
-      columns={4}
+      columns={5}
       value={value}
       onChange={onSearchChange}
       placeholder={t('hkSearchRoomCleaner')}
       onReset={onReset}
       resetLabel={t('filterReset')}
     >
+      <Select
+        label={t('hkCleanerLabel')}
+        value={filters.cleaner}
+        options={[
+          all,
+          ...CLEANER_FILTER_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+        ]}
+        onChange={(next) => onFilterChange('cleaner', next)}
+      />
       <Select
         label={t('statusLabel')}
         value={filters.status}

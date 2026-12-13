@@ -1,12 +1,23 @@
 import { request } from '../../../core/api/apiClient';
 import type { Paginated } from '../../../core/api/api.types';
 import { MT_FETCH_LIMIT } from '../constants/maintenance.constants';
-import type { MaintenanceIssueCreate, MaintenanceIssueUpdate, MaintenanceRequest, RoomRef } from '../types/maintenance.types';
+import type {
+  MaintenanceIssueCreate,
+  MaintenanceIssueUpdate,
+  MaintenanceRequest,
+  MaintenanceTechnician,
+  RoomRef,
+} from '../types/maintenance.types';
 
 export async function getMaintenanceRequests(): Promise<MaintenanceRequest[]> {
   const response = await request<Paginated<MaintenanceRequest>>('/maintenance-issues', {
     params: { page: 1, limit: MT_FETCH_LIMIT },
   });
+  return response.data;
+}
+
+export async function getMaintenanceTechnicians(): Promise<MaintenanceTechnician[]> {
+  const response = await request<{ data: MaintenanceTechnician[] }>('/maintenance-issues/technicians');
   return response.data;
 }
 

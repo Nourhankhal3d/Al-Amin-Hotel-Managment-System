@@ -2,6 +2,7 @@ import { FilterBar } from '../../../components/common/FilterBar';
 import { Select } from '../../../components/ui/Select';
 import { getTranslation, type Language } from '../../../core/i18n';
 import { formatNumber } from '../../../utils/format';
+import type { MaintenanceTechnician } from '../types/maintenance.types';
 import {
   PRIORITY_LABEL_KEY,
   PRIORITY_OPTIONS,
@@ -16,6 +17,7 @@ interface MaintenanceFiltersProps {
   onSearchChange: (value: string) => void;
   filters: Filters;
   roomOptions: string[];
+  technicians: MaintenanceTechnician[];
   onFilterChange: (name: MaintenanceFilterName, value: string) => void;
   onReset: () => void;
 }
@@ -26,6 +28,7 @@ export function MaintenanceFilters({
   onSearchChange,
   filters,
   roomOptions,
+  technicians,
   onFilterChange,
   onReset,
 }: MaintenanceFiltersProps) {
@@ -34,13 +37,22 @@ export function MaintenanceFilters({
 
   return (
     <FilterBar
-      columns={4}
+      columns={5}
       value={value}
       onChange={onSearchChange}
       placeholder={t('mtSearch')}
       onReset={onReset}
       resetLabel={t('filterReset')}
     >
+      <Select
+        label={t('mtTechnicianFilter')}
+        value={filters.technician_id}
+        options={[
+          all,
+          ...technicians.map((technician) => ({ value: technician.staff_id, label: technician.name })),
+        ]}
+        onChange={(next) => onFilterChange('technician_id', next)}
+      />
       <Select
         label={t('roomNumberLabel')}
         value={filters.room}

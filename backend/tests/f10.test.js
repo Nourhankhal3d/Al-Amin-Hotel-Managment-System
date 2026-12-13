@@ -440,6 +440,74 @@ describe('Feature 10: Cleaning Tasks and Maintenance Issues', () => {
       expect(log.actor_staff_id).toEqual(staff._id);
     });
 
+    test('lists active technicians and supports assignment, filtering, and unassignment', async () => {
+      const passwordHash = await argon2.hash(password);
+      const technician = await Staff.create({
+        username: 'technician_f10',
+        name: 'Technician F10',
+        password_hash: passwordHash,
+        default_shift_type: 'morning',
+        role: 'maintenance_technician',
+        active: true,
+      });
+      const inactiveTechnician = await Staff.create({
+        username: 'inactive_technician_f10',
+        name: 'Inactive Technician F10',
+        password_hash: passwordHash,
+        default_shift_type: 'morning',
+        role: 'maintenance_technician',
+        active: false,
+      });
+
+      const techniciansRes = await request(app)
+        .get('/api/v1/maintenance-issues/technicians')
+        .set(auth())
+        .set('x-test-time', Cairo13);
+      expect(techniciansRes.status).toBe(200);
+      expect(techniciansRes.body.data).toEqual([
+        { staff_id: String(technician._id), name: technician.name },
+      ]);
+
+      const room = await createRoom({ room_number: '208' });
+      const issueRes = await request(app)
+        .post('/api/v1/maintenance-issues')
+        .set(auth())
+        .set('x-test-time', Cairo13)
+        .send({
+          room_id: String(room._id),
+          problem: 'Technician assignment test',
+          priority: 'medium',
+          technician_id: String(technician._id),
+        });
+      expect(issueRes.status).toBe(201);
+      expect(issueRes.body.technician_id).toBe(String(technician._id));
+      expect(issueRes.body.technician_name).toBe(technician.name);
+
+      const filteredRes = await request(app)
+        .get('/api/v1/maintenance-issues')
+        .query({ technician_id: String(technician._id) })
+        .set(auth())
+        .set('x-test-time', Cairo13);
+      expect(filteredRes.status).toBe(200);
+      expect(filteredRes.body.data.map((issue) => issue.issue_id)).toEqual([issueRes.body.issue_id]);
+
+      const unassignedRes = await request(app)
+        .patch(`/api/v1/maintenance-issues/${issueRes.body.issue_id}`)
+        .set(auth())
+        .set('x-test-time', Cairo13)
+        .send({ technician_id: null });
+      expect(unassignedRes.status).toBe(200);
+      expect(unassignedRes.body.technician_id).toBeNull();
+      expect(unassignedRes.body.technician_name).toBeNull();
+
+      const inactiveRes = await request(app)
+        .patch(`/api/v1/maintenance-issues/${issueRes.body.issue_id}`)
+        .set(auth())
+        .set('x-test-time', Cairo13)
+        .send({ technician_id: String(inactiveTechnician._id) });
+      expect(inactiveRes.status).toBe(400);
+    });
+
     test('state transitions: open -> in_progress -> resolved with resolved_date', async () => {
       const room = await createRoom({ room_number: '203' });
       const issue = await MaintenanceIssue.create({

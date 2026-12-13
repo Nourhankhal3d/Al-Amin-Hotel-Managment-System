@@ -12,6 +12,7 @@ export interface NewRequestFormValues {
   /** What the user typed or picked, digits normalized to 0-9 */
   roomNumber: string;
   priority: Priority | '';
+  technicianId: string;
   problem: string;
   notes: string;
 }
@@ -20,7 +21,13 @@ export interface NewRequestFormValues {
 export type NewRequestFormErrors = Partial<Record<keyof NewRequestFormValues, string>>;
 
 // A new issue always starts as "open" on the server, so the form has no status field
-export const EMPTY_NEW_REQUEST: NewRequestFormValues = { roomNumber: '', priority: '', problem: '', notes: '' };
+export const EMPTY_NEW_REQUEST: NewRequestFormValues = {
+  roomNumber: '',
+  priority: '',
+  technicianId: '',
+  problem: '',
+  notes: '',
+};
 
 /**
  * `roomOptions` are the room numbers from GET /rooms. While they are still loading the list is empty,
@@ -59,6 +66,7 @@ export function toCreateRequestBody(values: NewRequestFormValues): MaintenanceIs
     room_id: normalizeDigits(values.roomNumber.trim()),
     problem: values.problem.trim(),
     priority: values.priority as Priority,
+    ...(values.technicianId ? { technician_id: values.technicianId } : {}),
     ...(notes ? { notes } : {}),
   };
 }

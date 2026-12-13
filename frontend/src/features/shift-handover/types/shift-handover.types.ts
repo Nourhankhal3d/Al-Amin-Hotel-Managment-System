@@ -53,6 +53,8 @@ export interface MaintenanceIssue {
   created_date: string;
   shift_id: string;
   staff_id: string;
+  technician_id?: string | null;
+  technician_name?: string | null;
   notes?: string | null;
   resolved_date?: string | null;
 }

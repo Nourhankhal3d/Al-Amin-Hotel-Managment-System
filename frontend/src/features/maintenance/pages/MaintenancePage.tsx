@@ -29,6 +29,7 @@ import {
 import {
   useCreateMaintenanceRequest,
   useMaintenanceRequests,
+  useMaintenanceTechnicians,
   useRoomNumbers,
   useUpdateMaintenanceStatus,
 } from '../hooks/useMaintenanceRequests';
@@ -51,7 +52,7 @@ import {
 } from '../utils/maintenanceDisplay';
 import './MaintenancePage.css';
 
-// URL params: q, room, priority, status, page — plus id (details drawer) and request=new (form drawer)
+// URL params: q, room, priority, status, technician_id, page — plus id (details drawer) and request=new (form drawer)
 function parseFilters(params: URLSearchParams): Filters {
   const status = params.get('status') ?? '';
   const priority = params.get('priority') ?? '';
@@ -62,6 +63,7 @@ function parseFilters(params: URLSearchParams): Filters {
     room: /^\d+$/.test(room) ? room : '',
     priority: PRIORITY_OPTIONS.includes(priority as Priority) ? priority as Priority : '',
     status: STATUS_OPTIONS.includes(status as MaintenanceIssueStatus) ? status as MaintenanceIssueStatus : '',
+    technician_id: params.get('technician_id') ?? '',
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -79,6 +81,7 @@ export function MaintenancePage() {
   const requestsQuery = useMaintenanceRequests();
   const createRequest = useCreateMaintenanceRequest();
   const updateStatus = useUpdateMaintenanceStatus();
+  const techniciansQuery = useMaintenanceTechnicians();
   const roomsQuery = useRoomNumbers();
   const requests = useMemo(() => requestsQuery.data ?? [], [requestsQuery.data]);
 
@@ -124,7 +127,8 @@ export function MaintenancePage() {
       const matchesRoom = !filters.room || roomNum === filters.room;
       const matchesPriority = !filters.priority || request.priority === filters.priority;
       const matchesStatus = !filters.status || request.status === filters.status;
-      return matchesQuery && matchesRoom && matchesPriority && matchesStatus;
+      const matchesTechnician = !filters.technician_id || request.technician_id === filters.technician_id;
+      return matchesQuery && matchesRoom && matchesPriority && matchesStatus && matchesTechnician;
     });
   }, [filters, requests]);
 
@@ -148,7 +152,7 @@ export function MaintenancePage() {
 
   function resetFilters() {
     setSearchDraft('');
-    updateParams({ q: null, room: null, priority: null, status: null, page: null });
+    updateParams({ q: null, room: null, priority: null, status: null, technician_id: null, page: null });
   }
 
   function changePage(nextPage: number) {
@@ -218,18 +222,19 @@ export function MaintenancePage() {
     </PageHero>
   );
 
-  if (requestsQuery.isPending) {
+  if (requestsQuery.isPending || techniciansQuery.isPending) {
     return <div className="feature-page maintenance-page">{hero()}<LoadingState label={t('mtLoading')} /></div>;
   }
 
-  if (requestsQuery.isError) {
+  if (requestsQuery.isError || techniciansQuery.isError) {
+    const loadError = requestsQuery.error ?? techniciansQuery.error;
     return (
       <div className="feature-page maintenance-page">
         {hero()}
         <ErrorState
           title={t('mtLoadError')}
-          message={getErrorMessage(requestsQuery.error, language)}
-          action={<Button onClick={() => { void requestsQuery.refetch(); }}>{t('mtRetry')}</Button>}
+          message={getErrorMessage(loadError, language)}
+          action={<Button onClick={() => { void requestsQuery.refetch(); void techniciansQuery.refetch(); }}>{t('mtRetry')}</Button>}
         />
       </div>
     );
@@ -255,6 +260,7 @@ export function MaintenancePage() {
           onSearchChange={setSearchDraft}
           filters={filters}
           roomOptions={roomOptions}
+          technicians={techniciansQuery.data ?? []}
           onFilterChange={changeFilter}
           onReset={resetFilters}
         />
@@ -296,6 +302,7 @@ export function MaintenancePage() {
         onSubmit={(body) => { void submitRequest(body); }}
         isSaving={createRequest.isPending}
         roomOptions={roomsQuery.data ?? []}
+        technicians={techniciansQuery.data ?? []}
       />
     </div>
   );

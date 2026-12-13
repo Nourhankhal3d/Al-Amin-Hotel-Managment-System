@@ -17,6 +17,11 @@ const maintenanceIssueSchema = new Schema(
       ref: 'Staff',
       default: null,
     },
+    technician_id: {
+      type: Schema.Types.ObjectId,
+      ref: 'Staff',
+      default: null,
+    },
     problem: {
       type: String,
       required: true,
@@ -51,5 +56,6 @@ const maintenanceIssueSchema = new Schema(
 
 maintenanceIssueSchema.index({ status: 1 });
 maintenanceIssueSchema.index({ room_id: 1 });
+maintenanceIssueSchema.index({ technician_id: 1 });
 
 module.exports = model('MaintenanceIssue', maintenanceIssueSchema);

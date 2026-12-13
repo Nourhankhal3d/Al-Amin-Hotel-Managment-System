@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const MaintenanceIssue = require('../../db/models/MaintenanceIssue');
 const Room = require('../../db/models/Room');
+const Staff = require('../../db/models/Staff');
 const { E } = require('../../utils/errors');
 const { paginate } = require('../../utils/paginate');
 const { sanitizeText } = require('../../utils/arabic');
@@ -9,7 +10,22 @@ const { recomputeRoomStatus } = require('../rooms/room.status');
 const { OUT_OF_SERVICE } = require('../rooms/room.constants');
 const { toMaintenanceIssueDto } = require('./maintenance.dto');
 
-async function createMaintenanceIssue({ room_id, problem, priority, notes, staff, shift, now, ip }) {
+async function findActiveMaintenanceTechnician(technicianId, session) {
+  if (!mongoose.isValidObjectId(technicianId)) {
+    throw E.validation('Invalid technician_id');
+  }
+  const technician = await Staff.findOne({
+    _id: technicianId,
+    role: 'maintenance_technician',
+    active: true,
+  }).select('_id').session(session || null);
+  if (!technician) {
+    throw E.validation('technician_id must reference an active maintenance technician');
+  }
+  return technician._id;
+}
+
+async function createMaintenanceIssue({ room_id, problem, priority, notes, technician_id, staff, shift, now, ip }) {
   let room = null;
   if (mongoose.isValidObjectId(room_id)) {
     room = await Room.findById(room_id);
@@ -33,12 +49,16 @@ async function createMaintenanceIssue({ room_id, problem, priority, notes, staff
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {
+      const assignedTechnicianId = technician_id
+        ? await findActiveMaintenanceTechnician(technician_id, session)
+        : null;
       const [created] = await MaintenanceIssue.create(
         [
           {
             room_id: room._id,
             shift_id: shiftId,
             staff_id: staff._id,
+            technician_id: assignedTechnicianId,
             problem: cleanProblem,
             priority: priority || 'medium',
             status: 'open',
@@ -61,6 +81,7 @@ async function createMaintenanceIssue({ room_id, problem, priority, notes, staff
             room_id: String(issue.room_id),
             problem: issue.problem,
             priority: issue.priority,
+            technician_id: assignedTechnicianId ? String(assignedTechnicianId) : null,
             shift_id: shiftId ? String(shiftId) : null,
           },
           ip,
@@ -84,13 +105,22 @@ async function createMaintenanceIssue({ room_id, problem, priority, notes, staff
   }
 
   issue.room_id = { _id: room._id, room_number: room.room_number };
+  if (issue.technician_id) {
+    issue.technician_id = await Staff.findById(issue.technician_id).select('_id name').lean();
+  }
   return toMaintenanceIssueDto(issue);
 }
 
-async function listMaintenanceIssues({ status, priority, room_id, page = 1, limit = 20 }) {
+async function listMaintenanceIssues({ status, priority, room_id, technician_id, page = 1, limit = 20 }) {
   const filter = {};
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
+  if (technician_id) {
+    if (!mongoose.isValidObjectId(technician_id)) {
+      throw E.validation('Invalid technician_id');
+    }
+    filter.technician_id = technician_id;
+  }
   if (room_id) {
     if (mongoose.isValidObjectId(room_id)) {
       filter.room_id = room_id;
@@ -103,9 +133,28 @@ async function listMaintenanceIssues({ status, priority, room_id, page = 1, limi
   return paginate(
     MaintenanceIssue,
     filter,
-    { page, limit, sort: { createdAt: -1, _id: -1 }, populate: { path: 'room_id', select: 'room_number' } },
+    {
+      page,
+      limit,
+      sort: { createdAt: -1, _id: -1 },
+      populate: [
+        { path: 'room_id', select: 'room_number' },
+        { path: 'technician_id', select: 'name' },
+      ],
+    },
     toMaintenanceIssueDto
   );
+}
+
+async function listMaintenanceTechnicians() {
+  const technicians = await Staff.find({ role: 'maintenance_technician', active: true })
+    .select('_id name')
+    .sort({ name: 1 })
+    .lean();
+  return technicians.map((technician) => ({
+    staff_id: String(technician._id),
+    name: technician.name,
+  }));
 }
 
 async function getMaintenanceIssue(issueId) {
@@ -113,7 +162,9 @@ async function getMaintenanceIssue(issueId) {
     throw E.notFound('Maintenance issue not found');
   }
 
-  const issue = await MaintenanceIssue.findById(issueId).populate('room_id', 'room_number');
+  const issue = await MaintenanceIssue.findById(issueId)
+    .populate('room_id', 'room_number')
+    .populate('technician_id', 'name');
   if (!issue) {
     throw E.notFound('Maintenance issue not found');
   }
@@ -121,12 +172,12 @@ async function getMaintenanceIssue(issueId) {
   return toMaintenanceIssueDto(issue);
 }
 
-async function updateMaintenanceIssue({ issueId, priority, notes, status, staff, shift, now, ip }) {
+async function updateMaintenanceIssue({ issueId, priority, notes, status, technician_id, staff, shift, now, ip }) {
   if (!mongoose.isValidObjectId(issueId)) {
     throw E.notFound('Maintenance issue not found');
   }
 
-  if (priority === undefined && notes === undefined && status === undefined) {
+  if (priority === undefined && notes === undefined && status === undefined && technician_id === undefined) {
     throw E.validation('At least one field must be provided');
   }
 
@@ -153,6 +204,14 @@ async function updateMaintenanceIssue({ issueId, priority, notes, status, staff,
     const cleanNotes = notes ? sanitizeText(notes) : '';
     updates.notes = cleanNotes;
     details.notes = cleanNotes;
+  }
+
+  if (technician_id !== undefined) {
+    const assignedTechnicianId = technician_id === null || technician_id === ''
+      ? null
+      : await findActiveMaintenanceTechnician(technician_id);
+    updates.technician_id = assignedTechnicianId;
+    details.technician_id = assignedTechnicianId ? String(assignedTechnicianId) : null;
   }
 
   if (status !== undefined) {
@@ -219,13 +278,16 @@ async function updateMaintenanceIssue({ issueId, priority, notes, status, staff,
     await session.endSession();
   }
 
-  const updatedIssue = await MaintenanceIssue.findById(issue._id).populate('room_id', 'room_number');
+  const updatedIssue = await MaintenanceIssue.findById(issue._id)
+    .populate('room_id', 'room_number')
+    .populate('technician_id', 'name');
   return toMaintenanceIssueDto(updatedIssue);
 }
 
 module.exports = {
   createMaintenanceIssue,
   listMaintenanceIssues,
+  listMaintenanceTechnicians,
   getMaintenanceIssue,
   updateMaintenanceIssue,
 };

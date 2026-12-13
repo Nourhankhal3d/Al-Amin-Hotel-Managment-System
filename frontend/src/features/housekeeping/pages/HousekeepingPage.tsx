@@ -21,14 +21,15 @@ import { TaskDetailsDrawer } from '../components/TaskDetailsDrawer';
 import { TaskFormDrawer } from '../components/TaskFormDrawer';
 import {
   HK_PAGE_SIZE,
+  CLEANER_FILTER_OPTIONS,
   PRIORITY_LABEL_KEY,
   PRIORITY_OPTIONS,
   STATUS_LABEL_KEY,
   STATUS_OPTIONS,
 } from '../constants/housekeeping.constants';
 import {
-    useAssignCleaner,
-      useChangeTaskPriority,
+  useAssignCleaner,
+  useChangeTaskPriority,
   useCompleteHousekeepingTask,
   useCreateHousekeepingTask,
   useHousekeepingTasks,
@@ -45,16 +46,18 @@ import type {
 import { formatTaskTime, getFloor, isToday } from '../utils/housekeepingDisplay';
 import './HousekeepingPage.css';
 
-// URL params: q, status, priority, floor, page — plus id (details drawer) and task=new (form drawer)
+// URL params: q, status, priority, floor, cleaner, page — plus id (details drawer) and task=new (form drawer)
 function parseFilters(params: URLSearchParams): Filters {
   const status = params.get('status') ?? '';
   const priority = params.get('priority') ?? '';
+  const cleaner = params.get('cleaner') ?? '';
   const page = Number.parseInt(params.get('page') ?? '1', 10);
   return {
     q: params.get('q') ?? '',
     status: STATUS_OPTIONS.includes(status as CleaningTaskStatus) ? status as CleaningTaskStatus : '',
     priority: PRIORITY_OPTIONS.includes(priority as Priority) ? priority as Priority : '',
     floor: /^\d$/.test(params.get('floor') ?? '') ? params.get('floor') ?? '' : '',
+    cleaner: CLEANER_FILTER_OPTIONS.some((option) => option.value === cleaner) ? cleaner : '',
     page: Number.isFinite(page) && page > 0 ? page : 1,
   };
 }
@@ -72,8 +75,8 @@ export function HousekeepingPage() {
   const tasksQuery = useHousekeepingTasks();
   const createTask = useCreateHousekeepingTask();
   const completeTask = useCompleteHousekeepingTask();
-    const assignCleaner = useAssignCleaner();
-      const changePriority = useChangeTaskPriority();
+  const assignCleaner = useAssignCleaner();
+  const changePriority = useChangeTaskPriority();
   const roomsQuery = useRoomNumbers();
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
 
@@ -119,7 +122,11 @@ export function HousekeepingPage() {
       const matchesStatus = !filters.status || task.status === filters.status;
       const matchesPriority = !filters.priority || task.priority === filters.priority;
       const matchesFloor = !filters.floor || getFloor(task.room_number || task.room_id) === filters.floor;
-      return matchesQuery && matchesStatus && matchesPriority && matchesFloor;
+      const cleanerName = task.cleaner_name?.trim().toLocaleLowerCase() ?? '';
+      const matchesCleaner = !filters.cleaner
+        || cleanerName === filters.cleaner.toLocaleLowerCase()
+        || cleanerName.startsWith(`${filters.cleaner.toLocaleLowerCase()} `);
+      return matchesQuery && matchesStatus && matchesPriority && matchesFloor && matchesCleaner;
     });
   }, [filters, tasks]);
 
@@ -140,7 +147,7 @@ export function HousekeepingPage() {
 
   function resetFilters() {
     setSearchDraft('');
-    updateParams({ q: null, status: null, priority: null, floor: null, page: null });
+    updateParams({ q: null, status: null, priority: null, floor: null, cleaner: null, page: null });
   }
 
   function changePage(nextPage: number) {
@@ -173,7 +180,7 @@ export function HousekeepingPage() {
     }
   }
 
-    async function saveCleaner(cleanerName: string) {
+  async function saveCleaner(cleanerName: string) {
     if (!selectedTask) return;
     try {
       await assignCleaner.mutateAsync({ taskId: selectedTask.task_id, cleanerName });
@@ -183,7 +190,7 @@ export function HousekeepingPage() {
     }
   }
 
-    async function savePriority(priority: Priority) {
+  async function savePriority(priority: Priority) {
     if (!selectedTask) return;
     try {
       await changePriority.mutateAsync({ taskId: selectedTask.task_id, priority });
@@ -295,9 +302,9 @@ export function HousekeepingPage() {
         onClose={closeDrawers}
         onComplete={() => { void markDone(); }}
         isSaving={completeTask.isPending}
-                onSaveCleaner={(cleanerName) => { void saveCleaner(cleanerName); }}
+        onSaveCleaner={(cleanerName) => { void saveCleaner(cleanerName); }}
         isSavingCleaner={assignCleaner.isPending}
-                onSavePriority={(priority) => { void savePriority(priority); }}
+        onSavePriority={(priority) => { void savePriority(priority); }}
         isSavingPriority={changePriority.isPending}
       />
       <TaskFormDrawer

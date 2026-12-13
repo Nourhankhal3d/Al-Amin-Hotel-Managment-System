@@ -104,6 +104,11 @@ const cleaningTasks: CleaningTask[] = [
   },
 ];
 
+const maintenanceTechnicians = [
+  { staff_id: 'technician-1', name: 'سمير' },
+  { staff_id: 'technician-2', name: 'محمود' },
+];
+
 const maintenanceIssues: MaintenanceIssue[] = [
   {
     issue_id: '1',
@@ -116,6 +121,8 @@ const maintenanceIssues: MaintenanceIssue[] = [
     resolved_date: null,
     shift_id: '41',
     staff_id: '1',
+    technician_id: 'technician-1',
+    technician_name: 'سمير',
   },
 ];
 
@@ -797,6 +804,7 @@ const writeHandlers = [
       problem?: string;
       priority?: string;
       notes?: string;
+      technician_id?: string;
     };
 
     const problem = body.problem?.trim() ?? '';
@@ -825,6 +833,13 @@ const writeHandlers = [
       );
     }
 
+    const technician = body.technician_id
+      ? maintenanceTechnicians.find((item) => item.staff_id === body.technician_id)
+      : undefined;
+    if (body.technician_id && !technician) {
+      return errorResponse('VALIDATION_ERROR', 'Invalid maintenance technician.', 400);
+    }
+
     const issue: MaintenanceIssue = {
       issue_id: String(newId()),
       room_id: String(room.room_id),
@@ -836,11 +851,17 @@ const writeHandlers = [
       resolved_date: null,
       shift_id: String(mockShift.shift_id),
       staff_id: '1',
+      technician_id: technician?.staff_id ?? null,
+      technician_name: technician?.name ?? null,
     };
     maintenanceIssues.unshift(issue);
     recomputeMockRoomStatus(room, 'Maintenance issue reported');
     return HttpResponse.json(issue, { status: 201 });
   }),
+
+  http.get(`${API}/maintenance-issues/technicians`, () =>
+    HttpResponse.json({ data: maintenanceTechnicians }),
+  ),
 
   http.get(`${API}/maintenance-issues/:issue_id`, ({ params }) => {
     const issue = maintenanceIssues.find(
@@ -858,13 +879,18 @@ const writeHandlers = [
       priority?: string;
       notes?: string;
       status?: string;
+      technician_id?: string | null;
     };
 
     if (
       Object.keys(body).length === 0 ||
       (body.status !== undefined &&
         !['in_progress', 'resolved'].includes(body.status)) ||
-      (body.priority !== undefined && !PRIORITIES.includes(body.priority))
+      (body.priority !== undefined && !PRIORITIES.includes(body.priority)) ||
+      (body.technician_id !== undefined &&
+        body.technician_id !== null &&
+        body.technician_id !== '' &&
+        !maintenanceTechnicians.some((item) => item.staff_id === body.technician_id))
     ) {
       return errorResponse('VALIDATION_ERROR', 'Invalid update.', 400);
     }
@@ -886,6 +912,13 @@ const writeHandlers = [
       issue.priority = body.priority as MaintenanceIssue['priority'];
     }
     if (body.notes !== undefined) issue.notes = body.notes;
+    if (body.technician_id !== undefined) {
+      const technician = body.technician_id
+        ? maintenanceTechnicians.find((item) => item.staff_id === body.technician_id)
+        : undefined;
+      issue.technician_id = technician?.staff_id ?? null;
+      issue.technician_name = technician?.name ?? null;
+    }
     if (body.status !== undefined) {
       issue.status = body.status as MaintenanceIssue['status'];
       if (body.status === 'resolved') issue.resolved_date = now;
@@ -1185,12 +1218,14 @@ export const handlers = [
     const status = url.searchParams.get('status');
     const priority = url.searchParams.get('priority');
     const roomId = url.searchParams.get('room_id');
+    const technicianId = url.searchParams.get('technician_id');
 
     const filtered = maintenanceIssues.filter((issue) => {
       return (
         (!status || issue.status === status) &&
         (!priority || issue.priority === priority) &&
-        (!roomId || issue.room_id === roomId)
+        (!roomId || issue.room_id === roomId) &&
+        (!technicianId || issue.technician_id === technicianId)
       );
     });
 

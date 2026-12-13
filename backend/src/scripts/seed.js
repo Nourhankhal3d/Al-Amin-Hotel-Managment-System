@@ -130,6 +130,22 @@ async function seed() {
       role: 'manager',
       active: true,
     },
+    {
+      username: 'samir_maintenance',
+      name: 'سمير',
+      password_hash: devPasswordHash,
+      default_shift_type: 'morning',
+      role: 'maintenance_technician',
+      active: true,
+    },
+    {
+      username: 'mahmoud_maintenance',
+      name: 'محمود',
+      password_hash: devPasswordHash,
+      default_shift_type: 'morning',
+      role: 'maintenance_technician',
+      active: true,
+    },
   ];
 
   await Staff.insertMany(staffData);

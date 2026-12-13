@@ -13,8 +13,15 @@ export interface MaintenanceRequest {
   created_date: string;
   shift_id: string | number;
   staff_id: string | number;
+  technician_id: string | null;
+  technician_name: string | null;
   notes?: string | null;
   resolved_date?: string | null;
+}
+
+export interface MaintenanceTechnician {
+  staff_id: string;
+  name: string;
 }
 
 export interface MaintenanceIssueCreate {
@@ -22,22 +29,25 @@ export interface MaintenanceIssueCreate {
   problem: string;
   priority: Priority;
   notes?: string;
+  technician_id?: string;
 }
 
 export interface MaintenanceIssueUpdate {
   priority?: Priority;
   notes?: string;
   status?: 'in_progress' | 'resolved';
+  technician_id?: string | null;
 }
 
 // Page-only types (not sent to the backend)
-export type MaintenanceFilterName = 'room' | 'priority' | 'status';
+export type MaintenanceFilterName = 'room' | 'priority' | 'status' | 'technician_id';
 
 export interface MaintenanceFilters {
   q: string;
   room: string;
   priority: Priority | '';
   status: MaintenanceIssueStatus | '';
+  technician_id: string;
   page: number;
 }
 

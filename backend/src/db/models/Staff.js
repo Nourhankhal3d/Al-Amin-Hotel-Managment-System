@@ -25,7 +25,7 @@ const staffSchema = new Schema(
     },
     role: {
       type: String,
-      enum: ['receptionist', 'manager'],
+      enum: ['receptionist', 'manager', 'maintenance_technician'],
       default: 'receptionist',
     },
     active: {

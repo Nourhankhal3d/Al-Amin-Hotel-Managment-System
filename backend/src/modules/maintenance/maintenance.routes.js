@@ -8,6 +8,7 @@ router.use(authenticate, requireRole('receptionist'));
 
 router.post('/', requireShift, controller.createMaintenanceIssue);
 router.get('/', controller.listMaintenanceIssues);
+router.get('/technicians', controller.listMaintenanceTechnicians);
 router.get('/:issue_id', controller.getMaintenanceIssue);
 router.patch('/:issue_id', requireShift, controller.updateMaintenanceIssue);
 
