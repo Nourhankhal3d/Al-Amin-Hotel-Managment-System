@@ -37,14 +37,6 @@ export const RISK_BAR_TONE: Record<RiskLevel, 'success' | 'gold' | 'danger'> = {
   high: 'danger',
 };
 
-/** Facts about the model shown on the page (from cloud/ml/metrics.json) */
-export const MODEL_FACTS = {
-  trainingBookings: 117398,
-  features: 17,
-  accuracyPercent: 82,
-  auc: 0.88,
-} as const;
-
 /** Check-in shortcuts: days after the booking date */
 export const QUICK_CHECK_IN_DAYS = [
   { key: 'tomorrow', days: 1 },

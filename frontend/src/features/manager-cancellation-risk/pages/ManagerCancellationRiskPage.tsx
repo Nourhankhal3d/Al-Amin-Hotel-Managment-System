@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
-  Briefcase, CalendarX, CircleSlash, Cloud, Cpu, Ellipsis, Globe, Lock, Phone, Plane, RotateCcw,
-  Server, ShieldCheck, Sparkles, Undo2, Users,
+  Briefcase, CalendarX, CircleSlash, Ellipsis, Globe, Lock, Phone, Plane, RotateCcw, Sparkles, Undo2, Users,
 } from 'lucide-react';
 import { PageHero } from '../../../components/common/PageHero';
 import { Badge } from '../../../components/ui/Badge';
@@ -18,7 +17,6 @@ import { NumberStepper } from '../components/NumberStepper';
 import {
   CANCELLATION_RISK_I18N,
   LIMITS,
-  MODEL_FACTS,
   QUICK_CHECK_IN_DAYS,
   RISK_BAR_TONE,
   RISK_PRESETS,
@@ -384,23 +382,6 @@ export function ManagerCancellationRiskPage() {
             )}
           </Card>
 
-          <Card className="manager-risk__about">
-            <div className="manager-risk__card-head">
-              <h2>{t('aboutTitle')}</h2>
-              <p>
-                {t('aboutText')
-                  .replace('{rows}', num(MODEL_FACTS.trainingBookings))
-                  .replace('{accuracy}', formatPercent(MODEL_FACTS.accuracyPercent, language))
-                  .replace('{auc}', formatNumber(MODEL_FACTS.auc, language, 2))}
-              </p>
-            </div>
-            <ol className="manager-risk__flow">
-              <li><ShieldCheck aria-hidden="true" /><span>{t('flow.gateway')}</span></li>
-              <li><Server aria-hidden="true" /><span>{t('flow.lambda')}</span></li>
-              <li><Cpu aria-hidden="true" /><span>{t('flow.sagemaker')}</span></li>
-              <li><Cloud aria-hidden="true" /><span>{t('flow.result')}</span></li>
-            </ol>
-          </Card>
         </div>
       </div>
     </div>

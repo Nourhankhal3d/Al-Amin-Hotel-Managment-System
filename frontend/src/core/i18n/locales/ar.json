@@ -1281,14 +1281,6 @@
         "month": "شهر الوصول"
       },
       "disclaimer": "النتيجة تقدير من نموذج تعلّم آلي وليست حكمًا نهائيًا على الحجز.",
-      "aboutTitle": "كيف يعمل التوقع؟",
-      "aboutText": "نموذج XGBoost مدرَّب على {rows} حجزًا حقيقيًا من بيانات Hotel Booking Demand المنشورة. دقته على حجوزات لم يرها {accuracy}، وAUC يساوي {auc}.",
-      "flow": {
-        "gateway": "Amazon API Gateway يستقبل الطلب ويحميه AWS WAF",
-        "lambda": "دالة AWS Lambda تتحقق من البيانات وتجهّز المدخلات",
-        "sagemaker": "نقطة Amazon SageMaker تشغّل النموذج وتعيد الاحتمال",
-        "result": "تظهر النتيجة هنا في لوحة المدير"
-      },
       "errors": {
         "dateRequired": "أدخل تاريخًا صحيحًا",
         "checkOutAfterCheckIn": "تاريخ المغادرة يجب أن يكون بعد تاريخ الوصول",

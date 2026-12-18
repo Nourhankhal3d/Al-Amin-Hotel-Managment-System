@@ -1281,14 +1281,6 @@
         "month": "Arrival month"
       },
       "disclaimer": "This is an estimate from a machine-learning model, not a final verdict on the booking.",
-      "aboutTitle": "How does it work?",
-      "aboutText": "An XGBoost model trained on {rows} real bookings from the public Hotel Booking Demand data. On bookings it had not seen, its accuracy is {accuracy} and its AUC is {auc}.",
-      "flow": {
-        "gateway": "Amazon API Gateway receives the request, protected by AWS WAF",
-        "lambda": "An AWS Lambda function checks the data and builds the model inputs",
-        "sagemaker": "An Amazon SageMaker endpoint runs the model and returns the probability",
-        "result": "The result is shown here in the manager portal"
-      },
       "errors": {
         "dateRequired": "Enter a valid date",
         "checkOutAfterCheckIn": "Check-out must be after check-in",

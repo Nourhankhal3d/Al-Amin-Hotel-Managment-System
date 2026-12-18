@@ -12,6 +12,9 @@
   display: grid;
   gap: var(--space-5);
   min-width: 0;
+  /* the result stays in view while the manager scrolls down to the button */
+  position: sticky;
+  top: calc(72px + var(--space-5));
 }
 
 .manager-risk__card-head h2 {
@@ -197,35 +200,10 @@
 .manager-risk__placeholder svg { width: 2rem; height: 2rem; opacity: 0.5; }
 
 /* ---------- how it works ---------- */
-.manager-risk__flow {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: flow;
-}
-
-.manager-risk__flow li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-primary-softer);
-  color: var(--color-ink);
-  font-size: var(--font-size-xs);
-}
-
-.manager-risk__flow svg {
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--color-primary);
-}
 
 @media (max-width: 1100px) {
   .manager-risk__layout { grid-template-columns: 1fr; }
+  .manager-risk__side { position: static; }
 }
 
 @media (max-width: 640px) {
