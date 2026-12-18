@@ -32,6 +32,7 @@ import { ManagerReportsPage } from '../../features/manager-reports';
 import { ManagerRefundsPage } from '../../features/manager-refunds';
 import { ManagerAiAssistantPage } from '../../features/manager-ai-assistant';
 import { ManagerAiRecommendationsPage } from '../../features/manager-ai-recommendations';
+import { CANCELLATION_RISK_ENABLED, ManagerCancellationRiskPage } from '../../features/manager-cancellation-risk';
 import { SubManagerDashboardPage } from '../../features/submanager-dashboard';
 import { SubManagerFinancePage } from '../../features/submanager-finance';
 import { SubManagerReportsPage } from '../../features/submanager-reports';
@@ -70,6 +71,9 @@ export function AppRouter() {
           <Route path={ROUTES.managerShifts} element={<ManagerShiftsPage />} />
           <Route path={ROUTES.managerAiAssistant} element={<ManagerAiAssistantPage />} />
           <Route path={ROUTES.managerAiRecommendations} element={<ManagerAiRecommendationsPage />} />
+          {CANCELLATION_RISK_ENABLED && (
+            <Route path={ROUTES.managerCancellationRisk} element={<ManagerCancellationRiskPage />} />
+          )}
           <Route path={ROUTES.managerRoomTypes} element={<ManagerRoomTypesPage />} />
           <Route path={ROUTES.managerProfile} element={<ManagerProfilePage />} />
           <Route path={ROUTES.managerSettings} element={<ManagerSettingsPage />} />

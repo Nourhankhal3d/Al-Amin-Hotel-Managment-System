@@ -1,0 +1,13 @@
+{
+  "check_in": "2027-01-10",
+  "check_out": "2027-01-14",
+  "booking_date": "2026-12-18",
+  "adults": 2,
+  "children": 1,
+  "special_requests": 1,
+  "deposit_type": "no_deposit",
+  "booking_source": "online_agency",
+  "is_repeated_guest": false,
+  "previous_cancellations": 0,
+  "previous_stays": 0
+}

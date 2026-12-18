@@ -24,6 +24,7 @@ export const ROUTES = {
   managerShifts: '/manager/shifts',
   managerAiAssistant: '/manager/ai-assistant',
   managerAiRecommendations: '/manager/ai-recommendations',
+  managerCancellationRisk: '/manager/cancellation-risk',
   managerRoomTypes: '/manager/room-types',
   managerProfile: '/manager/profile',
   managerSettings: '/manager/settings',

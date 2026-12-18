@@ -1179,6 +1179,93 @@
     }
   },
   "manager": {
+    "cancellationRisk": {
+      "eyebrow": "AI · Amazon SageMaker",
+      "title": "Cancellation risk",
+      "description": "Enter a booking and the model estimates how likely it is to be cancelled, so you can contact the riskiest guests early.",
+      "formTitle": "Booking details",
+      "formSubtitle": "The same details the front desk records when booking.",
+      "groups": {
+        "dates": "Dates",
+        "guests": "Guests",
+        "booking": "Booking",
+        "history": "Guest history"
+      },
+      "fields": {
+        "bookingDate": "Booking date",
+        "checkIn": "Check-in",
+        "checkOut": "Check-out",
+        "adults": "Adults",
+        "children": "Children",
+        "specialRequests": "Special requests",
+        "depositType": "Deposit",
+        "bookingSource": "Booking source",
+        "isRepeatedGuest": "Returning guest",
+        "previousStays": "Previous completed stays",
+        "previousCancellations": "Previous cancelled bookings"
+      },
+      "nightsHint": "{n} nights",
+      "repeatedHint": "Turn on if the guest has stayed at the hotel before",
+      "deposit": {
+        "no_deposit": "No deposit",
+        "non_refund": "Non-refundable deposit",
+        "refundable": "Refundable deposit"
+      },
+      "source": {
+        "direct": "Direct (phone or walk-in)",
+        "online_agency": "Online booking site",
+        "travel_agent": "Travel agent",
+        "corporate": "Company",
+        "group": "Group",
+        "other": "Other"
+      },
+      "predict": "Estimate risk",
+      "predicting": "Estimating…",
+      "reset": "Reset",
+      "resultTitle": "Cancellation probability",
+      "resultEmpty": "Enter the booking details, then press “Estimate risk”.",
+      "levels": {
+        "low": "Low risk",
+        "medium": "Medium risk",
+        "high": "High risk"
+      },
+      "levelHelp": {
+        "low": "The booking is probably firm and needs no special follow-up.",
+        "medium": "Better confirm the booking with the guest before arrival.",
+        "high": "Contact the guest to confirm, and consider asking for a deposit."
+      },
+      "modelInputs": {
+        "leadTime": "Days before arrival",
+        "weekendNights": "Weekend nights",
+        "weekNights": "Week nights",
+        "month": "Arrival month"
+      },
+      "disclaimer": "This is an estimate from a machine-learning model, not a final verdict on the booking.",
+      "aboutTitle": "How does it work?",
+      "aboutText": "An XGBoost model trained on {rows} real bookings from the public Hotel Booking Demand data. On bookings it had not seen, its accuracy is {accuracy} and its AUC is {auc}.",
+      "flow": {
+        "gateway": "Amazon API Gateway receives the request, protected by AWS WAF",
+        "lambda": "An AWS Lambda function checks the data and builds the model inputs",
+        "sagemaker": "An Amazon SageMaker endpoint runs the model and returns the probability",
+        "result": "The result is shown here in the manager portal"
+      },
+      "errors": {
+        "dateRequired": "Enter a valid date",
+        "checkOutAfterCheckIn": "Check-out must be after check-in",
+        "tooManyNights": "A stay can be at most 60 nights",
+        "checkInBeforeBooking": "Check-in cannot be before the booking date",
+        "tooFarAhead": "Check-in must be within two years of the booking date",
+        "wholeNumber": "Enter a whole number within the allowed range",
+        "serverRejected": "This value was not accepted, please check it"
+      },
+      "requestErrors": {
+        "MODEL_UNAVAILABLE": "The prediction model is not available right now, please try again shortly.",
+        "TIMEOUT": "The model took too long (it may be starting up). Please try again.",
+        "NETWORK": "Could not reach the prediction service. Check the connection.",
+        "BLOCKED": "The request was blocked by the firewall (AWS WAF).",
+        "VALIDATION_ERROR": "Some values were not accepted, please check the fields."
+      }
+    },
     "shell": {
       "section": "Management Workspace",
       "brand": "Al-Amin",
@@ -1198,7 +1285,8 @@
         "profile": "Profile",
         "settings": "Settings",
         "aiAssistant": "AI assistant",
-        "aiRecommendations": "Smart recommendations"
+        "aiRecommendations": "Smart recommendations",
+        "cancellationRisk": "Cancellation risk"
       },
       "statusCard": {
         "title": "Hotel Operating Now",

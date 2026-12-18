@@ -18,6 +18,7 @@ import { managerRefundsHandlers } from './managerRefunds.handler';
 import { managerFinanceHandlers } from './managerFinance.handler';
 import { managerReportsHandlers } from './managerReports.handler';
 import { managerAiHandlers } from './managerAi.handler';
+import { cancellationRiskHandlers } from './cancellationRisk.handler';
 import { guestSurveysHandlers } from './guestSurveys.handler';
 import type { RoomStatus } from '../../types/common.types';
 
@@ -695,6 +696,7 @@ export const handlers = [
   ...managerFinanceHandlers,
   ...managerReportsHandlers,
   ...managerAiHandlers,
+  ...cancellationRiskHandlers,
   ...guestSurveysHandlers,
   ...writeHandlers,
 

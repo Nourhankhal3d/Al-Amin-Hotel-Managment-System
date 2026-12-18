@@ -1179,6 +1179,93 @@
     }
   },
   "manager": {
+    "cancellationRisk": {
+      "eyebrow": "الذكاء الاصطناعي · Amazon SageMaker",
+      "title": "توقع إلغاء الحجز",
+      "description": "أدخل بيانات الحجز ليقدّر النموذج احتمال أن يُلغى، حتى تتواصل مع الضيوف الأكثر عرضة للإلغاء مبكرًا.",
+      "formTitle": "بيانات الحجز",
+      "formSubtitle": "نفس البيانات التي يسجلها الاستقبال عند الحجز.",
+      "groups": {
+        "dates": "التواريخ",
+        "guests": "الضيوف",
+        "booking": "الحجز",
+        "history": "تاريخ الضيف"
+      },
+      "fields": {
+        "bookingDate": "تاريخ الحجز",
+        "checkIn": "تاريخ الوصول",
+        "checkOut": "تاريخ المغادرة",
+        "adults": "عدد البالغين",
+        "children": "عدد الأطفال",
+        "specialRequests": "الطلبات الخاصة",
+        "depositType": "نوع العربون",
+        "bookingSource": "مصدر الحجز",
+        "isRepeatedGuest": "ضيف سبق له الإقامة",
+        "previousStays": "إقامات سابقة مكتملة",
+        "previousCancellations": "حجوزات سابقة ملغاة"
+      },
+      "nightsHint": "{n} ليالٍ",
+      "repeatedHint": "فعّلها إذا أقام الضيف في الفندق من قبل",
+      "deposit": {
+        "no_deposit": "بدون عربون",
+        "non_refund": "عربون غير مسترد",
+        "refundable": "عربون قابل للاسترداد"
+      },
+      "source": {
+        "direct": "مباشر (هاتف أو حضور)",
+        "online_agency": "موقع حجز إلكتروني",
+        "travel_agent": "وكيل سفر",
+        "corporate": "شركة",
+        "group": "مجموعة",
+        "other": "أخرى"
+      },
+      "predict": "احسب خطر الإلغاء",
+      "predicting": "جارٍ الحساب…",
+      "reset": "إعادة تعيين",
+      "resultTitle": "احتمال الإلغاء",
+      "resultEmpty": "أدخل بيانات الحجز ثم اضغط «احسب خطر الإلغاء».",
+      "levels": {
+        "low": "خطر منخفض",
+        "medium": "خطر متوسط",
+        "high": "خطر مرتفع"
+      },
+      "levelHelp": {
+        "low": "الحجز غالبًا مؤكد، ولا يحتاج إلى متابعة خاصة.",
+        "medium": "يُفضّل تأكيد الحجز مع الضيف قبل موعد الوصول.",
+        "high": "تواصل مع الضيف لتأكيد الحجز، وفكّر في طلب عربون."
+      },
+      "modelInputs": {
+        "leadTime": "أيام قبل الوصول",
+        "weekendNights": "ليالي نهاية الأسبوع",
+        "weekNights": "ليالي وسط الأسبوع",
+        "month": "شهر الوصول"
+      },
+      "disclaimer": "النتيجة تقدير من نموذج تعلّم آلي وليست حكمًا نهائيًا على الحجز.",
+      "aboutTitle": "كيف يعمل التوقع؟",
+      "aboutText": "نموذج XGBoost مدرَّب على {rows} حجزًا حقيقيًا من بيانات Hotel Booking Demand المنشورة. دقته على حجوزات لم يرها {accuracy}، وAUC يساوي {auc}.",
+      "flow": {
+        "gateway": "Amazon API Gateway يستقبل الطلب ويحميه AWS WAF",
+        "lambda": "دالة AWS Lambda تتحقق من البيانات وتجهّز المدخلات",
+        "sagemaker": "نقطة Amazon SageMaker تشغّل النموذج وتعيد الاحتمال",
+        "result": "تظهر النتيجة هنا في لوحة المدير"
+      },
+      "errors": {
+        "dateRequired": "أدخل تاريخًا صحيحًا",
+        "checkOutAfterCheckIn": "تاريخ المغادرة يجب أن يكون بعد تاريخ الوصول",
+        "tooManyNights": "أقصى مدة إقامة ٦٠ ليلة",
+        "checkInBeforeBooking": "تاريخ الوصول لا يمكن أن يسبق تاريخ الحجز",
+        "tooFarAhead": "تاريخ الوصول يجب أن يكون خلال سنتين من تاريخ الحجز",
+        "wholeNumber": "أدخل رقمًا صحيحًا ضمن الحدود المسموحة",
+        "serverRejected": "القيمة غير مقبولة، راجعها"
+      },
+      "requestErrors": {
+        "MODEL_UNAVAILABLE": "نموذج التوقع غير متاح الآن، حاول مرة أخرى بعد قليل.",
+        "TIMEOUT": "استغرق النموذج وقتًا طويلًا (قد يكون في أول تشغيل). حاول مرة أخرى.",
+        "NETWORK": "تعذر الاتصال بخدمة التوقع. تحقق من الاتصال.",
+        "BLOCKED": "رفض جدار الحماية (AWS WAF) الطلب.",
+        "VALIDATION_ERROR": "بعض البيانات غير مقبولة، راجع الحقول."
+      }
+    },
     "shell": {
       "section": "مساحة عمل الإدارة",
       "brand": "الأمين",
@@ -1198,7 +1285,8 @@
         "profile": "الملف الشخصي",
         "settings": "الإعدادات",
         "aiAssistant": "المساعد الذكي",
-        "aiRecommendations": "التوصيات الذكية"
+        "aiRecommendations": "التوصيات الذكية",
+        "cancellationRisk": "توقع الإلغاء"
       },
       "statusCard": {
         "title": "الفندق يعمل الآن",

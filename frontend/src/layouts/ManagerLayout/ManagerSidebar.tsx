@@ -14,10 +14,12 @@ import {
   LogOut,
   MessageCircle,
   Check,
+  CalendarX,
 } from 'lucide-react';
 import { clearAuthSession } from '../../core/auth/authManager';
 import { logoutRequest } from '../../features/auth/services/auth.api';
 import { ROUTES } from '../../core/constants/routes';
+import { CANCELLATION_RISK_ENABLED } from '../../features/manager-cancellation-risk/constants/cancellationRisk.constants';
 import { useLanguage } from '../../core/i18n/useLanguage';
 import './ManagerSidebar.css';
 
@@ -34,6 +36,7 @@ const sidebarItems = [
   { key: 'shifts', path: ROUTES.managerShifts, icon: ArrowLeftRight },
   { key: 'aiAssistant', path: ROUTES.managerAiAssistant, icon: MessageCircle },
   { key: 'aiRecommendations', path: ROUTES.managerAiRecommendations, icon: Check },
+  { key: 'cancellationRisk', path: ROUTES.managerCancellationRisk, icon: CalendarX },
   { key: 'roomTypes', path: ROUTES.managerRoomTypes, icon: ReceiptText },
   { key: 'profile', path: ROUTES.managerProfile, icon: User },
   { key: 'settings', path: ROUTES.managerSettings, icon: Settings },
@@ -69,7 +72,9 @@ export function ManagerSidebar(): React.ReactElement {
       <p className="manager-sidebar__section-label">{t('manager.shell.section')}</p>
 
       <nav className="manager-sidebar__nav" aria-label={t('manager.shell.section')}>
-        {sidebarItems.map((item) => {
+        {sidebarItems
+          .filter((item) => item.key !== 'cancellationRisk' || CANCELLATION_RISK_ENABLED)
+          .map((item) => {
           const Icon = item.icon;
           const isActive =
             location.pathname === item.path ||
