@@ -1202,9 +1202,49 @@
         "bookingSource": "Booking source",
         "isRepeatedGuest": "Returning guest",
         "previousStays": "Previous completed stays",
-        "previousCancellations": "Previous cancelled bookings"
+        "previousCancellations": "Previous cancelled bookings",
+        "nights": "Nights"
       },
-      "nightsHint": "{n} nights",
+      "nightsOrDate": "or pick the check-out date directly",
+      "staySummary": "{nights} nights, {weekend} of them on the weekend · arriving {lead} days after booking",
+      "stepper": {
+        "decrease": "Decrease {label}",
+        "increase": "Increase {label}"
+      },
+      "quickDates": {
+        "label": "Check-in shortcuts",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "week": "In a week",
+        "month": "In a month",
+        "threeMonths": "In 3 months"
+      },
+      "presets": {
+        "title": "Start from a ready booking",
+        "hint": "Pick an example to fill every field at once, then change what you need.",
+        "items": {
+          "nearDirect": {
+            "title": "Direct, arriving soon",
+            "text": "By phone, arriving in 3 days, 2 nights"
+          },
+          "familyHoliday": {
+            "title": "Family holiday",
+            "text": "Booking site, 2 adults + 2 children, 5 nights"
+          },
+          "earlyOnline": {
+            "title": "Early online booking",
+            "text": "200 days ahead, cancelled once before"
+          },
+          "groupNonRefund": {
+            "title": "Group, non-refundable",
+            "text": "Group booking, arriving in 4 months"
+          },
+          "loyalGuest": {
+            "title": "Returning corporate guest",
+            "text": "Stayed 4 times before, 2 special requests"
+          }
+        }
+      },
       "repeatedHint": "Turn on if the guest has stayed at the hotel before",
       "deposit": {
         "no_deposit": "No deposit",

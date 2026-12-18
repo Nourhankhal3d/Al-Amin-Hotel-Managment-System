@@ -1,10 +1,13 @@
 import { LIMITS } from '../constants/cancellationRisk.constants';
 import type {
   CancellationRiskRequest,
+  RiskPreset,
   RiskFormErrors,
   RiskFormField,
   RiskFormValues,
 } from '../types/cancellationRisk.types';
+
+export const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Today's date in Cairo as YYYY-MM-DD */
 export function todayInCairo(): string {
@@ -19,6 +22,42 @@ export function addDays(isoDate: string, days: number): string {
 
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+}
+
+/** Nights that start on Saturday or Sunday (the dataset's definition, same as the Lambda) */
+export function weekendNights(checkIn: string, nights: number): number {
+  let count = 0;
+  for (let i = 0; i < nights; i += 1) {
+    const day = new Date(`${addDays(checkIn, i)}T00:00:00Z`).getUTCDay();
+    if (day === 6 || day === 0) count += 1;
+  }
+  return count;
+}
+
+/** Move check-in and keep the same number of nights (at least one) */
+export function withCheckIn(values: RiskFormValues, checkIn: string): RiskFormValues {
+  const nights = ISO_DATE.test(values.checkIn) && ISO_DATE.test(values.checkOut)
+    ? daysBetween(values.checkIn, values.checkOut) : 0;
+  if (!ISO_DATE.test(checkIn)) return { ...values, checkIn };
+  return { ...values, checkIn, checkOut: addDays(checkIn, Math.min(Math.max(nights, 1), LIMITS.nights.max)) };
+}
+
+export function fromPreset(preset: RiskPreset): RiskFormValues {
+  const today = todayInCairo();
+  const checkIn = addDays(today, preset.leadDays);
+  return {
+    bookingDate: today,
+    checkIn,
+    checkOut: addDays(checkIn, preset.nights),
+    adults: String(preset.adults),
+    children: String(preset.children),
+    specialRequests: String(preset.specialRequests),
+    depositType: preset.depositType,
+    bookingSource: preset.bookingSource,
+    isRepeatedGuest: preset.isRepeatedGuest,
+    previousCancellations: String(preset.previousCancellations),
+    previousStays: String(preset.previousStays),
+  };
 }
 
 export function initialValues(): RiskFormValues {
@@ -45,8 +84,6 @@ const INT_FIELDS: Array<[RiskFormField, { min: number; max: number }]> = [
   ['previousCancellations', LIMITS.previousCancellations],
   ['previousStays', LIMITS.previousStays],
 ];
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Returns i18n error keys (under errors.*) per field; empty object = valid */
 export function validate(values: RiskFormValues): RiskFormErrors {

@@ -1202,9 +1202,49 @@
         "bookingSource": "مصدر الحجز",
         "isRepeatedGuest": "ضيف سبق له الإقامة",
         "previousStays": "إقامات سابقة مكتملة",
-        "previousCancellations": "حجوزات سابقة ملغاة"
+        "previousCancellations": "حجوزات سابقة ملغاة",
+        "nights": "عدد الليالي"
       },
-      "nightsHint": "{n} ليالٍ",
+      "nightsOrDate": "أو اختر تاريخ المغادرة مباشرة",
+      "staySummary": "الإقامة {nights} ليالٍ، منها {weekend} في نهاية الأسبوع · الوصول بعد {lead} يومًا من الحجز",
+      "stepper": {
+        "decrease": "إنقاص {label}",
+        "increase": "زيادة {label}"
+      },
+      "quickDates": {
+        "label": "اختصارات تاريخ الوصول",
+        "today": "اليوم",
+        "tomorrow": "غدًا",
+        "week": "بعد أسبوع",
+        "month": "بعد شهر",
+        "threeMonths": "بعد ٣ أشهر"
+      },
+      "presets": {
+        "title": "ابدأ من حجز جاهز",
+        "hint": "اختر نموذجًا يملأ كل الحقول مرة واحدة، ثم عدّل ما تريد.",
+        "items": {
+          "nearDirect": {
+            "title": "حجز مباشر قريب",
+            "text": "هاتفيًا، الوصول بعد ٣ أيام، ليلتان"
+          },
+          "familyHoliday": {
+            "title": "عائلة في إجازة",
+            "text": "موقع حجز، بالغان وطفلان، ٥ ليالٍ"
+          },
+          "earlyOnline": {
+            "title": "حجز إلكتروني مبكر",
+            "text": "قبل الوصول بـ ٢٠٠ يوم، ألغى مرة من قبل"
+          },
+          "groupNonRefund": {
+            "title": "مجموعة بعربون غير مسترد",
+            "text": "حجز مجموعة، الوصول بعد ٤ أشهر"
+          },
+          "loyalGuest": {
+            "title": "ضيف دائم من شركة",
+            "text": "أقام ٤ مرات من قبل، طلبان خاصان"
+          }
+        }
+      },
       "repeatedHint": "فعّلها إذا أقام الضيف في الفندق من قبل",
       "deposit": {
         "no_deposit": "بدون عربون",

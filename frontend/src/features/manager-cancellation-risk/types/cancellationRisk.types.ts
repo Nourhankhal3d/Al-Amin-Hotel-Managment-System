@@ -52,3 +52,18 @@ export interface RiskFormValues {
 
 export type RiskFormField = keyof RiskFormValues;
 export type RiskFormErrors = Partial<Record<RiskFormField, string>>;
+
+/** A ready-made booking used to fill the form in one click */
+export interface RiskPreset {
+  id: string;
+  leadDays: number;
+  nights: number;
+  adults: number;
+  children: number;
+  specialRequests: number;
+  depositType: DepositType;
+  bookingSource: BookingSource;
+  isRepeatedGuest: boolean;
+  previousStays: number;
+  previousCancellations: number;
+}
