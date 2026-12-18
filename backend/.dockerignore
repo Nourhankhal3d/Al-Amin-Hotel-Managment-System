@@ -1,0 +1,21 @@
+# Keep the build context small and never put secrets or local files into the image.
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+tests
+coverage
+postman
+docs
+scripts
+config
+controllers
+models
+routes
+server.js
+*.md
+.git
+.gitignore
+Dockerfile
+.dockerignore

@@ -1,0 +1,48 @@
+{
+  "family": "al-amin-backend",
+  "requiresCompatibilities": ["EC2"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/<EXECUTION_ROLE e.g. LabRole or ecsTaskExecutionRole>",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "<ACCOUNT_ID>.dkr.ecr.<REGION>.amazonaws.com/al-amin-backend:1.0.0",
+      "essential": true,
+      "portMappings": [{ "containerPort": 5000, "protocol": "tcp" }],
+      "linuxParameters": { "initProcessEnabled": true },
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "5000" },
+        { "name": "ALLOWED_ORIGINS", "value": "https://<CLOUDFRONT_DOMAIN>.cloudfront.net" },
+        { "name": "COOKIE_SECURE", "value": "true" },
+        { "name": "LATE_GRACE_MINUTES", "value": "15" },
+        { "name": "MANAGER_SESSION_HOURS", "value": "12" }
+      ],
+      "secrets": [
+        { "name": "MONGODB_URI", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/al-amin/MONGODB_URI" },
+        { "name": "JWT_SECRET", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/al-amin/JWT_SECRET" },
+        { "name": "ID_ENC_KEY", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/al-amin/ID_ENC_KEY" },
+        { "name": "ID_HMAC_KEY", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/al-amin/ID_HMAC_KEY" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "arn:aws:ssm:<REGION>:<ACCOUNT_ID>:parameter/al-amin/GEMINI_API_KEY" }
+      ],
+      "healthCheck": {
+        "command": ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/al-amin-backend",
+          "awslogs-region": "<REGION>",
+          "awslogs-stream-prefix": "backend",
+          "awslogs-create-group": "true"
+        }
+      }
+    }
+  ]
+}

@@ -1,4 +1,11 @@
-# Cloud project – AI part: booking cancellation risk
+# Cloud project
+
+| Part | Where |
+|---|---|
+| Backend container (Docker, ECR, ECS) | `backend/Dockerfile`, `backend/.dockerignore`, `cloud/ecs/task-definition.json` – explained line by line in `cloud/docker/DOCKER_EXPLAINED.md` |
+| AI: booking cancellation risk (SageMaker, Lambda, API Gateway) | below |
+
+# AI part: booking cancellation risk
 
 The manager portal has a page **"توقع إلغاء الحجز" / Cancellation risk** (`/manager/cancellation-risk`).
 The manager enters a booking and gets the probability that it will be cancelled.
